@@ -59,6 +59,27 @@ export interface Business {
   openingHours?: OpeningHours;
   verified?: boolean;
   town?: string;
+  googlePlaceId?: string;
+  googleMapsUrl?: string;
+  reviewCount?: number;
+  googleReviews?: GoogleReview[];
+  googlePhotoUrl?: string;
+  googleLastSyncedAt?: string;
+  logoUrl?: string;
+  facebookUrl?: string;
+  tiktokUrl?: string;
+  latitude?: number;
+  longitude?: number;
+  gallery?: string[];
+  offers?: string;
+}
+
+export interface GoogleReview {
+  author: string;
+  rating: number;
+  text: string;
+  relative_time?: string;
+  author_url?: string;
 }
 
 export const CATEGORIES: Category[] = [
