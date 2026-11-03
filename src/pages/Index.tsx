@@ -109,7 +109,7 @@ const Index = () => {
             {count ? (
               <p className="mt-8 text-sm text-primary-foreground/80">
                 <span className="font-display text-2xl font-semibold text-primary-foreground mr-2">{count}</span>
-                local businesses listed — and growing weekly
+                local businesses listed
               </p>
             ) : null}
           </div>
