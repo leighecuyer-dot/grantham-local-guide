@@ -4,25 +4,29 @@ import Layout from "@/components/Layout";
 import LogoBanner from "@/components/LogoBanner";
 import BusinessCard from "@/components/BusinessCard";
 import { useTown } from "@/contexts/TownContext";
-import { businesses, getFeaturedBusinesses, getBusinessesByTag } from "@/data/businesses";
-import { getCategorySlug } from "@/types/business";
+import { useBusinesses } from "@/hooks/useBusinesses";
+import { BusinessGridSkeleton } from "@/components/BusinessCard";
+import { getCategorySlug, type Business } from "@/types/business";
 
 interface GuideSection {
   title: string;
   description: string;
   icon: React.ReactNode;
-  businesses: typeof businesses;
+  businesses: Business[];
   link?: string;
 }
 
 const LocalGuides = () => {
   const { town, townSlug } = useTown();
   
-  const topCafes = businesses.filter(b => b.category === "Café").sort((a, b) => (b.tripadvisorRating || 0) - (a.tripadvisorRating || 0)).slice(0, 5);
-  const topSalons = businesses.filter(b => b.category === "Beauty").sort((a, b) => (b.tripadvisorRating || 0) - (a.tripadvisorRating || 0)).slice(0, 5);
-  const hiddenGems = getBusinessesByTag("Hidden gem", 5);
-  const localFavourites = getBusinessesByTag("Local favourite", 5);
-  const independents = getBusinessesByTag("Independent", 6);
+  const { data: businesses = [], isLoading } = useBusinesses(townSlug);
+  const rating = (b: Business) => b.googleRating || b.tripadvisorRating || 0;
+  const byTag = (tag: string, n: number) => businesses.filter((b) => b.tags?.includes(tag as never)).slice(0, n);
+  const topCafes = businesses.filter(b => b.category === "Café").sort((a, b) => rating(b) - rating(a)).slice(0, 5);
+  const topSalons = businesses.filter(b => (b.category === "Beauty" || b.category === "Hairdressers")).sort((a, b) => rating(b) - rating(a)).slice(0, 5);
+  const hiddenGems = byTag("Hidden gem", 5);
+  const localFavourites = byTag("Local favourite", 5);
+  const independents = byTag("Independent", 6);
 
   const guides: GuideSection[] = [
     {
@@ -33,7 +37,7 @@ const LocalGuides = () => {
       link: `/${townSlug}/category/${getCategorySlug("Café")}`,
     },
     {
-      title: `Best Salons for 2025`,
+      title: `Best Salons in ${town.name}`,
       description: "Award-winning beauty treatments and expert stylists",
       icon: <Scissors className="w-5 h-5" />,
       businesses: topSalons,
@@ -62,7 +66,7 @@ const LocalGuides = () => {
   return (
     <Layout>
       {/* Logo Banner */}
-      <LogoBanner showTagline={false} />
+      <LogoBanner />
 
       {/* Hero */}
       <section className="bg-gradient-to-b from-secondary via-background to-background py-16 md:py-24">
@@ -81,6 +85,9 @@ const LocalGuides = () => {
         </div>
       </section>
 
+      {isLoading && (
+        <section className="section-padding"><div className="container grid gap-5 sm:grid-cols-2 lg:grid-cols-3"><BusinessGridSkeleton count={3} /></div></section>
+      )}
       {/* Guide Sections */}
       {guides.map((guide, guideIndex) => (
         guide.businesses.length > 0 && (

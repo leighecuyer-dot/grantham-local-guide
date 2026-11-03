@@ -7,7 +7,7 @@ export default {
   theme: {
     container: {
       center: true,
-      padding: "1.5rem",
+      padding: { DEFAULT: "1.25rem", md: "2rem" },
       screens: {
         "2xl": "1280px",
       },
@@ -15,7 +15,7 @@ export default {
     extend: {
       fontFamily: {
         sans: ["Inter", "system-ui", "sans-serif"],
-        display: ["Outfit", "system-ui", "sans-serif"],
+        display: ["Fraunces", "Georgia", "serif"],
       },
       colors: {
         border: "hsl(var(--border))",
@@ -59,6 +59,11 @@ export default {
           700: "hsl(var(--green-700))",
         },
         charcoal: "hsl(var(--charcoal))",
+        ink: "hsl(var(--ink))",
+        gold: { DEFAULT: "hsl(var(--gold))", foreground: "hsl(var(--gold-foreground))" },
+        brand: { tripadvisor: "hsl(var(--brand-tripadvisor))", "google-star": "hsl(var(--brand-google-star))" },
+        favorite: "hsl(var(--favorite))",
+        verified: "hsl(var(--verified))",
         slate: "hsl(var(--slate))",
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",
@@ -136,8 +141,8 @@ export default {
           "100%": { backgroundPosition: "200% 0" },
         },
         glow: {
-          "0%, 100%": { boxShadow: "0 0 20px hsl(161 80% 45% / 0.3)" },
-          "50%": { boxShadow: "0 0 40px hsl(161 80% 45% / 0.5)" },
+          "0%, 100%": { boxShadow: "0 0 20px hsl(var(--gold) / 0.25)" },
+          "50%": { boxShadow: "0 0 40px hsl(var(--gold) / 0.4)" },
         },
       },
       animation: {

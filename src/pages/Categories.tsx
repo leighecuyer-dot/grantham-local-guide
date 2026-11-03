@@ -2,7 +2,7 @@ import { useState, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import Layout from "@/components/Layout";
 import CategoryCard from "@/components/CategoryCard";
-import BusinessCard from "@/components/BusinessCard";
+import BusinessCard, { BusinessGridSkeleton } from "@/components/BusinessCard";
 import SearchBar from "@/components/SearchBar";
 import LogoBanner from "@/components/LogoBanner";
 import { CATEGORIES } from "@/types/business";
@@ -46,7 +46,7 @@ const Categories = () => {
   return (
     <Layout>
       {/* Logo Banner */}
-      <LogoBanner showTagline={false} />
+      <LogoBanner />
 
       {/* Hero */}
       <section className="relative overflow-hidden bg-gradient-to-b from-secondary via-background to-background py-12 md:py-16">
@@ -68,7 +68,9 @@ const Categories = () => {
           <SearchBar
             onSearch={setSearchQuery}
             placeholder="Search all businesses..."
-            className="max-w-md mx-auto"
+            className="max-w-xl mx-auto"
+            autoFocus={searchParams.get("focus") === "search"}
+            defaultValue={initialSearch}
           />
         </div>
       </section>
@@ -77,7 +79,7 @@ const Categories = () => {
       <section className="py-12 md:py-16">
         <div className="container">
           {businessesLoading ? (
-            <p className="text-muted-foreground text-center py-8">Loading businesses…</p>
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"><BusinessGridSkeleton count={6} /></div>
           ) : businessesError ? (
             <p className="text-muted-foreground text-center py-8">
               Couldn’t load businesses. Please refresh and try again.
