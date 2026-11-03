@@ -1,15 +1,16 @@
 import { Link } from "react-router-dom";
-import { ArrowRight, Search, MapPin, Star, TrendingUp, Clock, Coffee, Utensils, Scissors, Sparkles, ShoppingBag, Wrench, Baby, Briefcase, Dumbbell, BookOpen, Trophy, Zap, Monitor, Hotel, Heart, Beer } from "lucide-react";
-import granthamSkyline from "@/assets/grantham-skyline.jpg";
+import { ArrowRight, Coffee, Utensils, Scissors, Sparkles, ShoppingBag, Wrench, Baby, Briefcase, Dumbbell, Trophy, Monitor, Hotel, Heart, Beer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Layout from "@/components/Layout";
-import BusinessCard from "@/components/BusinessCard";
+import BusinessCard, { BusinessGridSkeleton } from "@/components/BusinessCard";
 import SearchBar from "@/components/SearchBar";
 import AdBanner from "@/components/AdBanner";
-import LogoBanner from "@/components/LogoBanner";
+import SEOHead from "@/components/SEOHead";
 import { CATEGORIES, Category, getCategorySlug } from "@/types/business";
-import { useFeaturedBusinesses, useLatestBusinesses, useTrendingBusinesses } from "@/hooks/useBusinesses";
+import { useFeaturedBusinesses, useLatestBusinesses, useTrendingBusinesses, useBusinessCount } from "@/hooks/useBusinesses";
 import { useTown } from "@/contexts/TownContext";
+import { DEFAULT_HERO_IMAGE } from "@/config/site";
+import type { Business } from "@/types/business";
 
 const categoryIcons: Record<Category, React.ReactNode> = {
   "Café": <Coffee className="w-5 h-5" />,
@@ -29,297 +30,169 @@ const categoryIcons: Record<Category, React.ReactNode> = {
   "Health & Wellbeing": <Heart className="w-5 h-5" />,
 };
 
+const HERO_CHIPS: Category[] = ["Café", "Restaurant", "Pubs & Bars", "Hairdressers", "Beauty", "Trades"];
+
+const SectionHeader = ({ eyebrow, title, subtitle, link }: { eyebrow: string; title: string; subtitle?: string; link?: { to: string; label: string } }) => (
+  <div className="mb-8 md:mb-12 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+    <div className="max-w-2xl">
+      <p className="eyebrow mb-3">{eyebrow}</p>
+      <h2 className="text-3xl md:text-4xl text-balance">{title}</h2>
+      {subtitle && <p className="mt-3 text-muted-foreground md:text-lg">{subtitle}</p>}
+    </div>
+    {link && (
+      <Link to={link.to} className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline underline-offset-4">
+        {link.label} <ArrowRight className="h-4 w-4" />
+      </Link>
+    )}
+  </div>
+);
+
+const BusinessGrid = ({ loading, items, empty }: { loading: boolean; items: Business[]; empty: string }) => (
+  <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 md:gap-7">
+    {loading ? (
+      <BusinessGridSkeleton count={3} />
+    ) : items.length === 0 ? (
+      <p className="col-span-full py-8 text-center text-muted-foreground">{empty}</p>
+    ) : (
+      items.map((b) => <BusinessCard key={b.id} business={b} />)
+    )}
+  </div>
+);
+
 const Index = () => {
   const { town, townSlug } = useTown();
-  const { data: featuredBusinesses = [], isLoading: featuredLoading } = useFeaturedBusinesses(townSlug);
-  const { data: latestBusinesses = [], isLoading: latestLoading } = useLatestBusinesses(townSlug, 6);
-  const { data: trendingBusinesses = [], isLoading: trendingLoading } = useTrendingBusinesses(townSlug, 6);
+  const { data: featured = [], isLoading: featuredLoading } = useFeaturedBusinesses(townSlug);
+  const { data: latest = [], isLoading: latestLoading } = useLatestBusinesses(townSlug, 6);
+  const { data: trending = [], isLoading: trendingLoading } = useTrendingBusinesses(townSlug, 6);
+  const { data: count } = useBusinessCount(townSlug);
+  const heroImage = town.heroImage ?? DEFAULT_HERO_IMAGE;
 
   return (
     <Layout>
-      {/* Logo Banner */}
-      <LogoBanner />
+      <SEOHead
+        title={`Discover the best of ${town.name} | Discover Local`}
+        description={`${town.name}'s independent business guide — cafés, restaurants, salons, trades and local services in ${town.postcode}.`}
+      />
 
-      {/* List Your Business CTA */}
-      <div className="py-4 text-center bg-gradient-to-r from-transparent via-muted/30 to-transparent">
-        <Button asChild variant="outline" size="lg" className="border-primary/50 hover:bg-primary hover:text-primary-foreground transition-all">
-          <Link to={`/${townSlug}/add-listing`}>
-            List Your Business Free
-            <ArrowRight className="w-4 h-4 ml-2" />
-          </Link>
-        </Button>
-        <Link 
-          to={`/${townSlug}/advertise`}
-          className="inline-flex items-center justify-center gap-2 mt-6 px-4 py-2 text-sm bg-primary/10 border border-primary/20 rounded-full hover:bg-primary/20 transition-all group"
-        >
-          <Zap className="w-3.5 h-3.5 text-primary" />
-          <span><span className="text-primary font-semibold">Founder Pricing</span> – Lock in discounted rates for 6 months</span>
-          <span className="px-2 py-0.5 text-xs font-medium bg-primary/20 text-primary rounded-full animate-pulse">Limited spots</span>
-          <ArrowRight className="w-3.5 h-3.5 text-primary opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all" />
-        </Link>
-      </div>
-
-      {/* Hero Section */}
-      <section className="relative overflow-hidden">
-        {/* Background Image */}
-        <div 
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-          style={{ backgroundImage: `url(${granthamSkyline})` }}
+      {/* Hero */}
+      <section className="relative isolate overflow-hidden">
+        <img
+          src={heroImage}
+          alt={`${town.name} skyline`}
+          className="absolute inset-0 -z-10 h-full w-full object-cover"
+          fetchPriority="high"
         />
-        {/* Dark overlay for readability */}
-        <div className="absolute inset-0 bg-gradient-to-b from-background/85 via-background/90 to-background" />
-        {/* Gradient glow effects on top */}
-        <div className="absolute inset-0 overflow-hidden">
-          {/* Central glow */}
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[400px] rounded-full bg-gradient-radial from-primary/15 via-primary/5 to-transparent blur-3xl" />
-          {/* Top accent */}
-          <div className="absolute -top-20 left-1/2 -translate-x-1/2 w-96 h-96 rounded-full bg-primary/10 blur-[100px]" />
-        </div>
-        
-        <div className="container relative z-10 pt-20 pb-24 md:pt-28 md:pb-32">
-          <div className="max-w-3xl mx-auto text-center">
-            <h1 className="font-display text-4xl md:text-5xl lg:text-6xl font-bold text-foreground mb-4 leading-[1.1] tracking-tight opacity-0 animate-fade-in-down">
-              Spend local.{" "}
-              <span className="text-primary">Discover better.</span>
+        <div className="absolute inset-0 -z-10 bg-hero-overlay" />
+        <div className="container pt-20 pb-14 md:pt-32 md:pb-24">
+          <div className="max-w-3xl">
+            <p className="eyebrow mb-4 text-primary-foreground/85">{town.name}'s independent business guide</p>
+            <h1 className="text-[2.6rem] leading-[1.05] sm:text-5xl md:text-7xl font-semibold text-primary-foreground text-balance">
+              Discover the best of {town.name}
             </h1>
-            <p className="text-xl md:text-2xl text-foreground/90 font-medium mb-8 opacity-0 animate-fade-in" style={{ animationDelay: "0.1s" }}>
-              {town.name}'s independent business guide.
+            <p className="mt-4 md:mt-6 max-w-xl text-base md:text-xl text-primary-foreground/90">
+              Spend local. Discover better — a curated guide to the places locals love.
             </p>
-            
-            {/* Search Bar */}
-            <div className="max-w-xl mx-auto mb-12 opacity-0 animate-fade-in-up" style={{ animationDelay: "0.25s" }}>
-              <SearchBar 
-                placeholder="Search businesses, services, or categories..." 
-                showButton
-              />
+            <div className="mt-7 md:mt-10 max-w-2xl">
+              <SearchBar placeholder="Search businesses or categories…" showButton />
             </div>
-
-            {/* Category Quick Links */}
-            <div className="flex flex-wrap gap-2 justify-center opacity-0 animate-fade-in" style={{ animationDelay: "0.35s" }}>
-              {CATEGORIES.slice(0, 6).map((category, index) => (
+            <div className="mt-5 -mx-5 px-5 flex gap-2 overflow-x-auto scrollbar-none md:mx-0 md:px-0 md:flex-wrap">
+              {HERO_CHIPS.map((c) => (
                 <Link
-                  key={category}
-                  to={`/${townSlug}/category/${getCategorySlug(category)}`}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-card/80 backdrop-blur-sm border border-border text-sm font-medium text-foreground hover:border-primary hover:bg-primary/5 hover:scale-105 transition-all duration-300"
-                  style={{ animationDelay: `${0.4 + index * 0.05}s` }}
+                  key={c}
+                  to={`/${townSlug}/category/${getCategorySlug(c)}`}
+                  className="shrink-0 rounded-full border border-primary-foreground/30 bg-primary-foreground/10 px-4 py-2 text-sm font-medium text-primary-foreground backdrop-blur-sm hover:bg-primary-foreground/20 transition-colors"
                 >
-                  <span className="text-primary">{categoryIcons[category]}</span>
-                  {category}
+                  {c}
                 </Link>
               ))}
-              <Link
-                to={`/${townSlug}/categories`}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 hover:scale-105 transition-all duration-300 shadow-lg shadow-primary/25"
-              >
-                View All
-                <ArrowRight className="w-4 h-4" />
-              </Link>
             </div>
+            {count ? (
+              <p className="mt-8 text-sm text-primary-foreground/80">
+                <span className="font-display text-2xl font-semibold text-primary-foreground mr-2">{count}</span>
+                local businesses listed — and growing weekly
+              </p>
+            ) : null}
           </div>
         </div>
       </section>
 
-      {/* Featured Local Picks */}
-      <section className="py-16 md:py-24 border-b border-border">
-        <div className="container">
-          <div className="text-center mb-12">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-medium mb-4">
-              <Star className="w-4 h-4" />
-              Featured
-            </div>
-            <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground mb-3">
-              Featured Local Picks
-            </h2>
-            <p className="text-muted-foreground">
-              Hand-picked favourites from {town.name}
-            </p>
+      {/* Featured */}
+      {(featuredLoading || featured.length > 0) && (
+        <section className="section-padding">
+          <div className="container">
+            <SectionHeader
+              eyebrow="Editor's picks"
+              title="Featured local favourites"
+              subtitle={`Hand-picked independents worth knowing in ${town.name}.`}
+              link={{ to: `/${townSlug}/categories`, label: "View all" }}
+            />
+            <BusinessGrid loading={featuredLoading} items={featured.slice(0, 6)} empty="" />
           </div>
-          
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {featuredLoading ? (
-              <div className="col-span-full text-center text-muted-foreground">Loading featured businesses…</div>
-            ) : featuredBusinesses.length === 0 ? (
-              <div className="col-span-full text-center text-muted-foreground">No featured businesses yet.</div>
-            ) : (
-              featuredBusinesses.slice(0, 6).map((business, index) => (
-                <div key={business.id} className="opacity-0 animate-fade-in-up" style={{ animationDelay: `${index * 0.1}s` }}>
-                  <BusinessCard business={business} />
-                </div>
-              ))
-            )}
-          </div>
-          
-          <div className="text-center mt-10">
-            <Button asChild variant="outline" size="lg" className="hover:scale-105 transition-transform">
-              <Link to={`/${townSlug}/categories`}>
-                View all businesses
-                <ArrowRight className="w-4 h-4 ml-2" />
-              </Link>
-            </Button>
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
 
-      {/* Trending This Week */}
-      <section className="py-16 md:py-24 bg-muted/30">
+      {/* Categories */}
+      <section className="section-padding bg-secondary/60 border-y border-border/60">
         <div className="container">
-          <div className="text-center mb-12">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-orange-500/10 text-orange-400 text-sm font-medium mb-4">
-              <TrendingUp className="w-4 h-4" />
-              Trending
-            </div>
-            <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground mb-3">
-              Trending This Week
-            </h2>
-            <p className="text-muted-foreground">
-              Most viewed businesses in {town.name} right now
-            </p>
-          </div>
-          
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {trendingLoading ? (
-              <div className="col-span-full text-center text-muted-foreground">Loading trending businesses…</div>
-            ) : trendingBusinesses.length === 0 ? (
-              <div className="col-span-full text-center text-muted-foreground">No businesses yet.</div>
-            ) : (
-              trendingBusinesses.slice(0, 6).map((business, index) => (
-                <div key={business.id} className="opacity-0 animate-fade-in-up" style={{ animationDelay: `${index * 0.1}s` }}>
-                  <BusinessCard business={business} />
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-      </section>
-      {/* Browse by Category */}
-      <section className="py-16 md:py-24">
-        <div className="container">
-          <div className="text-center mb-12">
-            <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground mb-3">
-              Browse by Category
-            </h2>
-            <p className="text-muted-foreground">
-              Find exactly what you're looking for in {town.name}
-            </p>
-          </div>
-          
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {CATEGORIES.map((category, index) => (
+          <SectionHeader eyebrow="Browse" title="Explore by category" subtitle={`Find exactly what you need in ${town.name}.`} />
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5 md:gap-4">
+            {CATEGORIES.map((category) => (
               <Link
                 key={category}
                 to={`/${townSlug}/category/${getCategorySlug(category)}`}
-                className="group flex items-center gap-4 p-4 rounded-xl bg-card border border-border hover:border-primary/30 hover:shadow-lg hover:scale-[1.02] transition-all duration-300 opacity-0 animate-fade-in"
-                style={{ animationDelay: `${index * 0.05}s` }}
+                className="group flex flex-col gap-3 rounded-2xl border border-border/70 bg-card p-4 md:p-5 transition-all hover:-translate-y-0.5 hover:shadow-md"
               >
-                <div className="flex items-center justify-center w-12 h-12 rounded-xl bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-all duration-300">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-accent text-accent-foreground group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
                   {categoryIcons[category]}
-                </div>
-                <div className="flex-1">
-                  <h3 className="font-display font-semibold text-foreground group-hover:text-primary transition-colors">
-                    {category}
-                  </h3>
-                  <p className="text-sm text-muted-foreground">
-                    Browse local {category.toLowerCase()}
-                  </p>
-                </div>
-                <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all duration-300" />
+                </span>
+                <span className="font-display text-base md:text-lg font-medium leading-tight text-foreground">{category}</span>
               </Link>
             ))}
           </div>
         </div>
       </section>
 
-      {/* New This Month */}
-      <section className="py-16 md:py-24">
+      {/* Popular */}
+      <section className="section-padding">
         <div className="container">
-          <div className="text-center mb-12">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-green-100 text-primary text-sm font-medium mb-4">
-              <Clock className="w-4 h-4" />
-              New
-            </div>
-            <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground mb-3">
-              New This Month
-            </h2>
-            <p className="text-muted-foreground">
-              Recently added to our directory
-            </p>
-          </div>
-          
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {latestLoading ? (
-              <div className="col-span-full text-center text-muted-foreground">Loading latest businesses…</div>
-            ) : latestBusinesses.length === 0 ? (
-              <div className="col-span-full text-center text-muted-foreground">No businesses yet.</div>
-            ) : (
-              latestBusinesses.map((business, index) => (
-                <div key={business.id} className="opacity-0 animate-fade-in-up" style={{ animationDelay: `${index * 0.1}s` }}>
-                  <BusinessCard business={business} />
-                </div>
-              ))
-            )}
-          </div>
+          <SectionHeader eyebrow="Popular" title="Most viewed this week" subtitle={`What ${town.name} is looking at right now.`} />
+          <BusinessGrid loading={trendingLoading} items={trending} empty="No businesses listed yet." />
         </div>
       </section>
 
-      {/* Explore Nearby */}
-      <section className="py-16 md:py-20 bg-muted/30">
+      {/* New */}
+      <section className="section-padding pt-0">
         <div className="container">
-          <div className="text-center mb-10">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-medium mb-3">
-              <MapPin className="w-4 h-4" />
-              Nearby
-            </div>
-            <h2 className="font-display text-2xl md:text-3xl font-bold text-foreground mb-3">
-              Explore Nearby
-            </h2>
-            <p className="text-muted-foreground">
-              Quick links to popular categories around you
-            </p>
-          </div>
-          
-          <div className="flex flex-wrap gap-3 justify-center">
-            {["Café", "Restaurant", "Beauty", "Barbers", "Retail"].map((cat) => (
-              <Link
-                key={cat}
-                to={`/${townSlug}/category/${getCategorySlug(cat as Category)}`}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-card border border-border text-foreground font-medium hover:border-primary hover:text-primary transition-all"
-              >
-                <MapPin className="w-4 h-4 text-muted-foreground" />
-                {cat}s Near You
-              </Link>
-            ))}
-          </div>
+          <SectionHeader eyebrow="Just added" title="New to the guide" subtitle="The latest independents to join Discover Local." />
+          <BusinessGrid loading={latestLoading} items={latest} empty="No businesses listed yet." />
         </div>
       </section>
 
-      {/* Ad Banner */}
-      <section className="py-8">
-        <div className="container flex justify-center">
-          <AdBanner size="leaderboard" className="hidden md:flex" />
-          <AdBanner size="rectangle" className="md:hidden" />
-        </div>
-      </section>
+      <div className="container flex justify-center">
+        <AdBanner />
+      </div>
 
-      {/* CTA Section */}
-      <section className="py-16 md:py-20">
+      {/* Subtle business band */}
+      <section className="pb-16 md:pb-24">
         <div className="container">
-          <div className="relative overflow-hidden bg-primary rounded-2xl p-10 md:p-14 text-center">
-            <div className="relative z-10">
-              <h2 className="font-display text-2xl md:text-3xl font-bold text-primary-foreground mb-3">
-                Own a Local Business?
-              </h2>
-              <p className="text-primary-foreground/90 mb-8 max-w-md mx-auto">
-                Get your business listed and reach more customers in {town.name}. It's free!
+          <div className="flex flex-col gap-6 rounded-3xl bg-primary px-6 py-10 md:flex-row md:items-center md:justify-between md:px-12 md:py-14">
+            <div className="max-w-xl">
+              <p className="eyebrow mb-3 text-primary-foreground/75">For local businesses</p>
+              <h2 className="text-3xl md:text-4xl text-primary-foreground">Own an independent in {town.name}?</h2>
+              <p className="mt-3 text-primary-foreground/85">
+                Get discovered by people who want to spend locally. Early listings benefit from launch rates.
               </p>
-              <Button asChild size="lg" variant="secondary" className="font-semibold">
-                <Link to={`/${townSlug}/add-listing`}>
-                  Add Your Business Free
-                  <ArrowRight className="w-4 h-4 ml-2" />
+            </div>
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <Button asChild size="lg" variant="secondary" className="rounded-full h-12 px-6">
+                <Link to={`/${townSlug}/add-listing`}>List your business</Link>
+              </Button>
+              <Button asChild size="lg" variant="ghost" className="rounded-full h-12 px-6 text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground">
+                <Link to={`/${townSlug}/advertise`}>
+                  See options <ArrowRight className="ml-1.5 h-4 w-4" />
                 </Link>
               </Button>
             </div>
-            <div className="absolute top-0 right-0 w-40 h-40 rounded-full bg-primary-foreground/10 blur-3xl" />
-            <div className="absolute bottom-0 left-0 w-32 h-32 rounded-full bg-primary-foreground/5 blur-2xl" />
           </div>
         </div>
       </section>

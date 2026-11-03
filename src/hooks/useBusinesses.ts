@@ -282,3 +282,16 @@ export const useDeleteBusiness = () => {
     },
   });
 };
+
+export const useBusinessCount = (town?: string) => {
+  return useQuery({
+    queryKey: ["businesses", "count", town],
+    queryFn: async () => {
+      let query = supabase.from("businesses").select("id", { count: "exact", head: true });
+      if (town) query = query.eq("town", town);
+      const { count, error } = await query;
+      if (error) throw error;
+      return count ?? 0;
+    },
+  });
+};
