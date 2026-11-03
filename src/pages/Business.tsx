@@ -1,117 +1,116 @@
 import { useParams, Link } from "react-router-dom";
-import { ChevronLeft, MapPin, Globe, Phone, Instagram, ExternalLink, Star, Loader2 } from "lucide-react";
+import { MapPin, Phone, Globe, Mail, ChevronLeft, Navigation, Star, ExternalLink, Facebook, Instagram, Clock, Store, Tag } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from "@/components/ui/carousel";
 import Layout from "@/components/Layout";
 import BusinessCard from "@/components/BusinessCard";
 import AdBanner from "@/components/AdBanner";
 import SEOHead from "@/components/SEOHead";
-import OpeningHours from "@/components/OpeningHours";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import FavoriteButton from "@/components/FavoriteButton";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { useBusinessBySlug, useBusinessesByCategory } from "@/hooks/useBusinesses";
-import { getCategoryIcon, getCategorySlug } from "@/types/business";
 import { useTown } from "@/contexts/TownContext";
-import { getBusinessImage } from "@/lib/categoryPlaceholders";
-const TripAdvisorRating = ({ rating, url }: { rating: number; url?: string }) => {
-  const fullStars = Math.floor(rating);
-  const hasHalfStar = rating % 1 >= 0.5;
-  
-  const RatingContent = () => (
-    <div className="flex items-center gap-2.5">
-      <img 
-        src="https://static.tacdn.com/img2/brand_refresh/Tripadvisor_logoset_solid_green.svg" 
-        alt="TripAdvisor" 
-        className="h-5 w-5"
-      />
-      <div className="flex items-center gap-1">
-        {[...Array(5)].map((_, i) => (
-          <div
-            key={i}
-            className={`w-5 h-5 rounded-full ${
-              i < fullStars
-                ? "bg-brand-tripadvisor"
-                : i === fullStars && hasHalfStar
-                ? "bg-gradient-to-r from-brand-tripadvisor from-50% to-muted to-50%"
-                : "bg-muted"
-            }`}
-          />
-        ))}
-      </div>
-      <span className="text-base font-bold text-foreground">{rating.toFixed(1)}</span>
-      <span className="text-sm text-muted-foreground">on Tripadvisor</span>
-    </div>
-  );
-  
-  if (url) {
-    return (
-      <a
-        href={url}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="inline-flex hover:opacity-80 transition-opacity"
-      >
-        <RatingContent />
-      </a>
-    );
-  }
-  
-  return <RatingContent />;
+import { useBusinessBySlug, useBusinessesByCategory } from "@/hooks/useBusinesses";
+import { getCategorySlug, type Business as BusinessT } from "@/types/business";
+import { getBusinessImage, isPlaceholderImage } from "@/lib/categoryPlaceholders";
+import { getOpenStatus } from "@/lib/openStatus";
+import { cn } from "@/lib/utils";
+
+const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"] as const;
+
+const TikTokIcon = ({ className }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden="true">
+    <path d="M16.6 5.82A4.28 4.28 0 0 1 15.54 3h-3.09v12.4a2.59 2.59 0 1 1-2.59-2.59c.27 0 .53.04.77.12V9.77a5.7 5.7 0 1 0 4.91 5.63V9.01a7.3 7.3 0 0 0 4.26 1.36V7.29a4.28 4.28 0 0 1-3.2-1.47z" />
+  </svg>
+);
+
+const Stars = ({ rating, size = "h-4 w-4" }: { rating: number; size?: string }) => (
+  <span className="inline-flex items-center gap-0.5" aria-hidden="true">
+    {[1, 2, 3, 4, 5].map((i) => (
+      <Star key={i} className={cn(size, i <= Math.round(rating) ? "fill-brand-google-star text-brand-google-star" : "fill-muted text-muted")} />
+    ))}
+  </span>
+);
+
+const ensureUrl = (u: string) => (/^https?:\/\//i.test(u) ? u : `https://${u}`);
+const instagramUrl = (v: string) => (v.startsWith("http") ? v : `https://instagram.com/${v.replace(/^@/, "")}`);
+
+const directionsUrl = (b: BusinessT) =>
+  b.googlePlaceId
+    ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${b.name}, ${b.address}`)}&destination_place_id=${encodeURIComponent(b.googlePlaceId)}`
+    : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${b.name}, ${b.address}`)}`;
+
+const reviewsUrl = (b: BusinessT) =>
+  b.googleMapsUrl ||
+  b.googleReviewsUrl ||
+  (b.googlePlaceId
+    ? `https://www.google.com/maps/place/?q=place_id:${encodeURIComponent(b.googlePlaceId)}`
+    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${b.name} ${b.address}`)}`);
+
+const buildJsonLd = (b: BusinessT, pageUrl: string) => {
+  const dayMap: Record<string, string> = { monday: "Mo", tuesday: "Tu", wednesday: "We", thursday: "Th", friday: "Fr", saturday: "Sa", sunday: "Su" };
+  const openingHours = b.openingHours
+    ? DAYS.flatMap((d) => {
+        const v = b.openingHours?.[d];
+        if (!v || /closed/i.test(v)) return [];
+        return v.split(",").map((r) => `${dayMap[d]} ${r.trim().replace(/\s*[-–]\s*/, "-")}`);
+      })
+    : undefined;
+  return {
+    "@context": "https://schema.org",
+    "@type": "LocalBusiness",
+    name: b.name,
+    url: pageUrl,
+    image: b.image && !isPlaceholderImage(b.image) ? b.image : undefined,
+    telephone: b.phone,
+    email: b.email,
+    address: { "@type": "PostalAddress", streetAddress: b.address, addressCountry: "GB" },
+    geo: b.latitude && b.longitude ? { "@type": "GeoCoordinates", latitude: b.latitude, longitude: b.longitude } : undefined,
+    openingHours: openingHours?.length ? openingHours : undefined,
+    sameAs: [b.website, b.facebookUrl, b.instagram && instagramUrl(b.instagram), b.tiktokUrl].filter(Boolean),
+    aggregateRating:
+      b.googleRating && b.reviewCount
+        ? { "@type": "AggregateRating", ratingValue: b.googleRating, reviewCount: b.reviewCount, bestRating: 5 }
+        : undefined,
+  };
 };
 
-const GoogleRating = ({ rating, url }: { rating: number; url?: string }) => {
-  const RatingContent = () => (
-    <div className="flex items-center gap-2.5">
-      <svg className="h-5 w-5" viewBox="0 0 24 24">
-        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
-        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-      </svg>
-      <div className="flex items-center gap-1">
-        <Star className="w-5 h-5 fill-brand-google-star text-brand-google-star" />
-        <span className="text-base font-bold text-foreground">{rating.toFixed(1)}</span>
-      </div>
-      <span className="text-sm text-muted-foreground">on Google</span>
-    </div>
+const InfoRow = ({ icon: Icon, label, children, href, external }: { icon: React.ElementType; label: string; children: React.ReactNode; href?: string; external?: boolean }) => {
+  const content = (
+    <>
+      <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground">
+        <Icon className="h-4 w-4" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-xs text-muted-foreground">{label}</span>
+        <span className="block break-words font-medium text-foreground">{children}</span>
+      </span>
+    </>
   );
-  
-  if (url) {
-    return (
-      <a
-        href={url}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="inline-flex hover:opacity-80 transition-opacity"
-      >
-        <RatingContent />
-      </a>
-    );
-  }
-  
-  return <RatingContent />;
+  return href ? (
+    <a href={href} target={external ? "_blank" : undefined} rel={external ? "noopener noreferrer" : undefined} className="flex items-start gap-3 rounded-xl p-2 -mx-2 hover:bg-secondary/70 transition-colors">
+      {content}
+    </a>
+  ) : (
+    <div className="flex items-start gap-3 p-2 -mx-2">{content}</div>
+  );
 };
 
 const Business = () => {
   const { slug } = useParams<{ slug: string }>();
   const { town, townSlug } = useTown();
   const { data: business, isLoading } = useBusinessBySlug(slug || "");
-  const { data: categoryBusinesses = [] } = useBusinessesByCategory(
-    business?.category || "Café",
-    townSlug
-  );
-
-  // Get related businesses (same category, excluding current)
-  const relatedBusinesses = categoryBusinesses
-    .filter((b) => b.id !== business?.id)
-    .slice(0, 3);
+  const { data: categoryBusinesses = [] } = useBusinessesByCategory(business?.category || "Café", townSlug);
+  const related = categoryBusinesses.filter((b) => b.id !== business?.id).slice(0, 3);
 
   if (isLoading) {
     return (
       <Layout>
-        <div className="container py-24 text-center">
-          <Loader2 className="w-8 h-8 animate-spin mx-auto text-primary" />
-          <p className="text-muted-foreground mt-4">Loading business...</p>
+        <Skeleton className="h-64 md:h-96 w-full rounded-none" />
+        <div className="container py-10 space-y-4">
+          <Skeleton className="h-4 w-24" />
+          <Skeleton className="h-10 w-2/3" />
+          <Skeleton className="h-5 w-1/2" />
         </div>
       </Layout>
     );
@@ -121,21 +120,37 @@ const Business = () => {
     return (
       <Layout>
         <div className="container py-24 text-center">
-          <h1 className="font-display text-4xl font-bold text-foreground mb-4">
-            Business Not Found
-          </h1>
-          <p className="text-muted-foreground mb-8 text-lg">
-            Sorry, we couldn't find that business.
-          </p>
-          <Button asChild size="lg">
-            <Link to={`/${townSlug}/categories`}>Browse Directory</Link>
+          <h1 className="text-4xl mb-4">Business not found</h1>
+          <p className="text-muted-foreground mb-8 text-lg">Sorry, we couldn't find that business.</p>
+          <Button asChild size="lg" className="rounded-full">
+            <Link to={`/${townSlug}/categories`}>Browse the guide</Link>
           </Button>
         </div>
       </Layout>
     );
   }
 
-  const encodedAddress = encodeURIComponent(business.address);
+  const heroSrc = !isPlaceholderImage(business.image)
+    ? business.image
+    : business.googlePhotoUrl || getBusinessImage(business.image, business.category);
+  const status = getOpenStatus(business.openingHours);
+  const todayKey = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "long" }).format(new Date()).toLowerCase();
+  const hasHours = business.openingHours && Object.values(business.openingHours).some(Boolean);
+  const reviews = (business.googleReviews ?? []).filter((r) => r && r.text).slice(0, 5);
+  const gallery = (business.gallery ?? []).filter(Boolean);
+  const mapQuery = encodeURIComponent(`${business.name}, ${business.address}`);
+  const pageUrl = typeof window !== "undefined" ? window.location.href : "";
+  const socials = [
+    business.facebookUrl && { href: ensureUrl(business.facebookUrl), label: "Facebook", icon: Facebook },
+    business.instagram && { href: instagramUrl(business.instagram), label: "Instagram", icon: Instagram },
+    business.tiktokUrl && { href: ensureUrl(business.tiktokUrl), label: "TikTok", icon: TikTokIcon },
+  ].filter(Boolean) as { href: string; label: string; icon: React.ElementType }[];
+
+  const actions = [
+    business.phone && { href: `tel:${business.phone.replace(/\s+/g, "")}`, label: "Call", icon: Phone },
+    business.address && { href: directionsUrl(business), label: "Directions", icon: Navigation, external: true },
+    business.website && { href: ensureUrl(business.website), label: "Website", icon: Globe, external: true },
+  ].filter(Boolean) as { href: string; label: string; icon: React.ElementType; external?: boolean }[];
 
   return (
     <Layout>
@@ -143,238 +158,257 @@ const Business = () => {
         title={`${business.name} | ${business.category} in ${town.name}`}
         description={business.description.substring(0, 155)}
         keywords={`${business.name}, ${business.category.toLowerCase()}, ${town.name}, local business`}
-        ogImage={business.image}
+        ogImage={heroSrc}
       />
-      {/* Hero Image */}
-      <div className="relative h-72 md:h-96 lg:h-[28rem] overflow-hidden bg-muted">
-        <img
-          src={getBusinessImage(business.image, business.category)}
-          alt={business.name}
-          className="w-full h-full object-cover animate-scale-in"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/20 to-transparent" />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(buildJsonLd(business, pageUrl)) }} />
+
+      {/* Hero */}
+      <div className="relative h-60 sm:h-80 lg:h-[26rem] overflow-hidden bg-muted">
+        <img src={heroSrc} alt={business.name} className="h-full w-full object-cover" fetchPriority="high" />
+        <div className="absolute inset-0 bg-gradient-to-t from-ink/60 via-ink/10 to-ink/20" />
+        <Link
+          to={`/${townSlug}/category/${getCategorySlug(business.category)}`}
+          className="absolute left-4 top-4 inline-flex items-center gap-1 rounded-full bg-background/90 px-3 py-1.5 text-sm font-medium text-foreground backdrop-blur-sm"
+        >
+          <ChevronLeft className="h-4 w-4" /> {business.category}
+        </Link>
       </div>
 
-      {/* Content */}
-      <section className="py-10 md:py-14">
-        <div className="container">
-          <Button asChild variant="ghost" className="mb-8 -ml-4 text-muted-foreground hover:text-foreground">
-            <Link to={`/${townSlug}/category/${getCategorySlug(business.category)}`}>
-              <ChevronLeft className="w-4 h-4 mr-1" />
-              Back to {business.category}
-            </Link>
-          </Button>
+      <div className="container relative">
+        {business.logoUrl && (
+          <img
+            src={business.logoUrl}
+            alt={`${business.name} logo`}
+            className="absolute -top-12 left-5 md:left-8 h-24 w-24 rounded-2xl border-4 border-background bg-card object-contain shadow-lg"
+          />
+        )}
 
-          <div className="grid gap-10 lg:grid-cols-3">
-            {/* Main Content */}
-            <div className="lg:col-span-2 opacity-0 animate-slide-in-left">
-              <div className="flex flex-wrap items-center gap-3 mb-5">
-                <Badge variant="secondary" className="text-sm px-4 py-1.5 rounded-full">
-                  {getCategoryIcon(business.category)} {business.category}
-                </Badge>
-                {business.featured && (
-                  <Badge className="bg-primary/10 text-primary border-0 px-4 py-1.5 rounded-full">
-                    <Star className="w-3.5 h-3.5 mr-1.5 fill-current" />
-                    Featured
-                  </Badge>
-                )}
-                {business.tags && business.tags.map((tag) => (
-                  <Badge 
-                    key={tag} 
-                    variant="outline" 
-                    className="text-sm px-3 py-1 rounded-full border-border/50"
-                  >
-                    {tag}
-                  </Badge>
+        <div className={cn("grid gap-10 lg:grid-cols-3 pb-12", business.logoUrl ? "pt-16" : "pt-8")}>
+          <div className="lg:col-span-2 min-w-0">
+            {/* Title */}
+            <div className="flex items-center gap-2 mb-2">
+              <span className="eyebrow">{business.category}</span>
+              {business.verified && <VerifiedBadge />}
+            </div>
+            <div className="flex items-start justify-between gap-4">
+              <h1 className="text-4xl md:text-5xl">{business.name}</h1>
+              <FavoriteButton businessId={business.id} size="md" className="hidden lg:flex shrink-0" />
+            </div>
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+              {business.googleRating ? (
+                <a href={reviewsUrl(business)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 hover:underline" aria-label={`Rated ${business.googleRating.toFixed(1)} out of 5 on Google`}>
+                  <span className="font-semibold text-foreground">{business.googleRating.toFixed(1)}</span>
+                  <Stars rating={business.googleRating} />
+                  {business.reviewCount ? <span className="text-muted-foreground">({business.reviewCount} Google reviews)</span> : <span className="text-muted-foreground">on Google</span>}
+                </a>
+              ) : null}
+              {status !== "unknown" && (
+                <span className={cn("inline-flex items-center gap-1.5 font-medium", status === "open" ? "text-primary" : "text-destructive")}>
+                  <span className={cn("h-2 w-2 rounded-full", status === "open" ? "bg-primary" : "bg-destructive")} />
+                  {status === "open" ? "Open now" : "Closed now"}
+                </span>
+              )}
+              <span className="inline-flex items-center gap-1 text-muted-foreground">
+                <MapPin className="h-4 w-4" /> {business.address}
+              </span>
+            </div>
+
+            {/* Desktop actions */}
+            {actions.length > 0 && (
+              <div className="mt-6 hidden lg:flex flex-wrap gap-3">
+                {actions.map((a) => (
+                  <Button key={a.label} asChild variant={a.label === "Call" ? "default" : "outline"} className="rounded-full h-11 px-5">
+                    <a href={a.href} target={a.external ? "_blank" : undefined} rel={a.external ? "noopener noreferrer" : undefined}>
+                      <a.icon className="h-4 w-4 mr-2" /> {a.label}
+                    </a>
+                  </Button>
                 ))}
               </div>
+            )}
 
-              <div className="flex items-center gap-3 mb-5">
-                <h1 className="font-display text-4xl md:text-5xl font-bold text-foreground leading-tight">
-                  {business.name}
-                </h1>
-                {business.verified && <VerifiedBadge size="lg" />}
-                <FavoriteButton businessId={business.id} size="lg" />
-              </div>
+            <p className="mt-8 text-lg leading-relaxed text-foreground/85">{business.description}</p>
 
-              {(business.tripadvisorRating || business.googleRating) && (
-                <div className="flex flex-wrap items-center gap-4 mb-6">
-                  {business.tripadvisorRating && (
-                    <TripAdvisorRating rating={business.tripadvisorRating} url={business.tripadvisorUrl} />
-                  )}
-                  {business.googleRating && (
-                    <GoogleRating rating={business.googleRating} url={business.googleReviewsUrl} />
-                  )}
+            {business.offers && (
+              <div className="mt-6 flex gap-3 rounded-2xl border border-gold/30 bg-accent/60 p-5">
+                <Tag className="h-5 w-5 shrink-0 text-gold" />
+                <div>
+                  <p className="font-display font-semibold text-foreground">Current offer</p>
+                  <p className="text-sm text-foreground/80 whitespace-pre-line">{business.offers}</p>
                 </div>
+              </div>
+            )}
+
+            {/* Gallery */}
+            {gallery.length > 0 && (
+              <section className="mt-10" aria-label="Photo gallery">
+                <h2 className="text-2xl mb-4">Gallery</h2>
+                <Carousel opts={{ align: "start" }} className="relative">
+                  <CarouselContent>
+                    {gallery.map((src, i) => (
+                      <CarouselItem key={src + i} className="basis-[85%] sm:basis-1/2">
+                        <div className="aspect-[4/3] overflow-hidden rounded-2xl bg-muted">
+                          <img src={src} alt={`${business.name} photo ${i + 1}`} loading="lazy" className="h-full w-full object-cover" />
+                        </div>
+                      </CarouselItem>
+                    ))}
+                  </CarouselContent>
+                  <CarouselPrevious className="hidden md:flex left-2" />
+                  <CarouselNext className="hidden md:flex right-2" />
+                </Carousel>
+              </section>
+            )}
+
+            {/* Map */}
+            {business.address && (
+              <section className="mt-10" aria-label="Map">
+                <h2 className="text-2xl mb-4">Find them</h2>
+                <div className="overflow-hidden rounded-2xl border border-border shadow-sm">
+                  <iframe
+                    title={`Map showing ${business.name}`}
+                    className="block h-72 md:h-80 w-full"
+                    loading="lazy"
+                    referrerPolicy="no-referrer-when-downgrade"
+                    src={`https://www.google.com/maps?q=${mapQuery}&output=embed`}
+                  />
+                </div>
+              </section>
+            )}
+
+            {/* Reviews */}
+            <section className="mt-10" aria-label="Reviews">
+              <div className="flex items-end justify-between gap-4 mb-4">
+                <h2 className="text-2xl">Reviews</h2>
+                {reviews.length > 0 && <span className="text-xs text-muted-foreground">Reviews from Google</span>}
+              </div>
+              {reviews.length > 0 ? (
+                <>
+                  <ul className="space-y-4">
+                    {reviews.map((r, i) => (
+                      <li key={i} className="rounded-2xl border border-border/70 bg-card p-5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          {r.author_url ? (
+                            <a href={r.author_url} target="_blank" rel="noopener noreferrer" className="font-medium text-foreground hover:underline">{r.author}</a>
+                          ) : (
+                            <span className="font-medium text-foreground">{r.author}</span>
+                          )}
+                          {r.relative_time && <span className="text-xs text-muted-foreground">{r.relative_time}</span>}
+                        </div>
+                        {typeof r.rating === "number" && (
+                          <div className="mt-1" aria-label={`${r.rating} out of 5 stars`}><Stars rating={r.rating} size="h-3.5 w-3.5" /></div>
+                        )}
+                        <p className="mt-3 text-sm leading-relaxed text-foreground/85 line-clamp-6">{r.text}</p>
+                      </li>
+                    ))}
+                  </ul>
+                  <a href={reviewsUrl(business)} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline underline-offset-4">
+                    Read all reviews on Google <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                </>
+              ) : (
+                <a href={reviewsUrl(business)} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between gap-4 rounded-2xl border border-border/70 bg-card p-5 hover:bg-secondary/60 transition-colors">
+                  <span>
+                    <span className="block font-medium text-foreground">See reviews on Google</span>
+                    <span className="block text-sm text-muted-foreground">Read what customers say about {business.name}.</span>
+                  </span>
+                  <ExternalLink className="h-4 w-4 text-muted-foreground" />
+                </a>
               )}
+            </section>
+          </div>
 
-              <div className="flex items-center gap-2.5 text-muted-foreground mb-8">
-                <MapPin className="w-5 h-5 text-primary" />
-                <span className="text-lg">{business.address}</span>
+          {/* Sidebar */}
+          <aside className="space-y-5 lg:sticky lg:top-24 self-start">
+            <div className="rounded-2xl border border-border/70 bg-card p-5 md:p-6 shadow-sm">
+              <h2 className="text-xl mb-3">Details</h2>
+              <div className="space-y-1">
+                {business.address && <InfoRow icon={MapPin} label="Address" href={directionsUrl(business)} external>{business.address}</InfoRow>}
+                {business.phone && <InfoRow icon={Phone} label="Phone" href={`tel:${business.phone.replace(/\s+/g, "")}`}>{business.phone}</InfoRow>}
+                {business.website && (
+                  <InfoRow icon={Globe} label="Website" href={ensureUrl(business.website)} external>
+                    {business.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}
+                  </InfoRow>
+                )}
+                {business.email && <InfoRow icon={Mail} label="Email" href={`mailto:${business.email}`}>{business.email}</InfoRow>}
               </div>
 
-              <div className="prose prose-lg max-w-none mb-10">
-                <p className="text-lg leading-relaxed text-foreground/85">
-                  {business.description}
-                </p>
-              </div>
-
-              {/* Why Locals Love It */}
-              <div className="grid gap-4 sm:grid-cols-3 mb-10">
-                <div className="bg-card rounded-xl border border-border p-5">
-                  <h4 className="font-display font-semibold text-foreground mb-2 flex items-center gap-2">
-                    <Star className="w-4 h-4 text-primary" />
-                    Known for
-                  </h4>
-                  <p className="text-sm text-muted-foreground">
-                    Friendly service, quality workmanship, and honest advice.
-                  </p>
-                </div>
-                <div className="bg-card rounded-xl border border-border p-5">
-                  <h4 className="font-display font-semibold text-foreground mb-2 flex items-center gap-2">
-                    <MapPin className="w-4 h-4 text-primary" />
-                    Good for
-                  </h4>
-                  <p className="text-sm text-muted-foreground">
-                    Families, quick visits, and repeat customers.
-                  </p>
-                </div>
-                <div className="bg-card rounded-xl border border-border p-5">
-                  <h4 className="font-display font-semibold text-foreground mb-2 flex items-center gap-2">
-                    <ExternalLink className="w-4 h-4 text-primary" />
-                    Why locals recommend
-                  </h4>
-                  <p className="text-sm text-muted-foreground">
-                    Reliable, welcoming approach — the kind of place people return to and confidently recommend.
-                  </p>
-                </div>
-              </div>
-
-              {/* Opening Hours */}
-              {business.openingHours && (
-                <div className="mb-10">
-                  <OpeningHours hours={business.openingHours} />
-                </div>
-              )}
-
-              {/* Map */}
-              <div className="rounded-2xl overflow-hidden border border-border shadow-sm">
-                <iframe
-                  title={`Map showing ${business.name}`}
-                  width="100%"
-                  height="320"
-                  style={{ border: 0 }}
-                  loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
-                  src={`https://www.google.com/maps?q=${encodedAddress}&output=embed`}
-                />
-              </div>
-            </div>
-
-            {/* Sidebar */}
-            <div className="lg:col-span-1 opacity-0 animate-slide-in-right" style={{ animationDelay: "0.2s" }}>
-              <div className="bg-card rounded-2xl border border-border p-7 shadow-sm sticky top-28">
-                <h3 className="font-display font-bold text-xl text-foreground mb-6">
-                  Contact Details
-                </h3>
-                <div className="space-y-3">
-                  {business.phone && (
-                    <a
-                      href={`tel:${business.phone}`}
-                      className="flex items-center gap-4 p-4 rounded-xl bg-muted/50 hover:bg-muted transition-colors group"
-                    >
-                      <div className="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-colors">
-                        <Phone className="w-5 h-5 text-primary" />
-                      </div>
-                      <div>
-                        <p className="text-xs text-muted-foreground mb-0.5">Phone</p>
-                        <span className="font-semibold text-foreground">{business.phone}</span>
-                      </div>
-                    </a>
-                  )}
-                  {business.website && (
-                    <a
-                      href={business.website}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-4 p-4 rounded-xl bg-muted/50 hover:bg-muted transition-colors group"
-                    >
-                      <div className="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-colors">
-                        <Globe className="w-5 h-5 text-primary" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-xs text-muted-foreground mb-0.5">Website</p>
-                        <span className="font-semibold text-foreground">Visit Website</span>
-                      </div>
-                      <ExternalLink className="w-4 h-4 text-muted-foreground" />
-                    </a>
-                  )}
-                  {business.instagram && (
-                    <a
-                      href={business.instagram}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-4 p-4 rounded-xl bg-muted/50 hover:bg-muted transition-colors group"
-                    >
-                      <div className="w-11 h-11 rounded-xl bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-colors">
-                        <Instagram className="w-5 h-5 text-primary" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-xs text-muted-foreground mb-0.5">Instagram</p>
-                        <span className="font-semibold text-foreground">Follow Us</span>
-                      </div>
-                      <ExternalLink className="w-4 h-4 text-muted-foreground" />
-                    </a>
-                  )}
-                </div>
-
-                <div className="mt-8 pt-6 border-t border-border space-y-3">
-                  <Button asChild variant="outline" className="w-full rounded-xl">
-                    <Link to={`/${townSlug}/add-listing`}>Suggest a local business</Link>
-                  </Button>
-                  <div className="text-center">
-                    <p className="text-xs text-muted-foreground mb-2">
-                      Own this business?
-                    </p>
-                    <Link 
-                      to={`/${townSlug}/contact`}
-                      className="text-sm text-primary hover:underline"
-                    >
-                      Claim or update this listing
-                    </Link>
+              {hasHours && (
+                <div className="mt-5 border-t border-border pt-5">
+                  <div className="mb-3 flex items-center justify-between">
+                    <h3 className="flex items-center gap-2 text-base"><Clock className="h-4 w-4" /> Opening hours</h3>
+                    {status !== "unknown" && (
+                      <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold", status === "open" ? "bg-primary text-primary-foreground" : "bg-destructive/10 text-destructive")}>
+                        {status === "open" ? "Open now" : "Closed"}
+                      </span>
+                    )}
                   </div>
+                  <dl className="space-y-1.5 text-sm">
+                    {DAYS.map((d) => (
+                      <div key={d} className={cn("flex justify-between gap-4", d === todayKey ? "font-semibold text-foreground" : "text-muted-foreground")}>
+                        <dt className="capitalize">{d}</dt>
+                        <dd className="text-right">{business.openingHours?.[d] || "Closed"}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <p className="mt-2 text-xs text-muted-foreground">UK time. Check with the business before travelling.</p>
                 </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+              )}
 
-      {/* Ad Banner */}
-      <section className="py-8 bg-background">
-        <div className="container flex justify-center">
-          <AdBanner size="leaderboard" className="hidden md:flex" />
-          <AdBanner size="rectangle" className="md:hidden" />
-        </div>
-      </section>
-
-      {/* Related Businesses */}
-      {relatedBusinesses.length > 0 && (
-        <section className="py-16 md:py-24 bg-muted/40 border-t border-border">
-          <div className="container text-center">
-            <h2 className="font-display text-3xl md:text-4xl font-bold text-foreground mb-10">
-              More {business.category} in {town.name}
-            </h2>
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {relatedBusinesses.map((related, index) => (
-                <div key={related.id} className="opacity-0 animate-fade-in-up" style={{ animationDelay: `${index * 0.1}s` }}>
-                  <BusinessCard business={related} />
+              {socials.length > 0 && (
+                <div className="mt-5 flex gap-2 border-t border-border pt-5">
+                  {socials.map((s) => (
+                    <a key={s.label} href={s.href} target="_blank" rel="noopener noreferrer" aria-label={`${business.name} on ${s.label}`} className="flex h-11 w-11 items-center justify-center rounded-full border border-border bg-background text-foreground hover:bg-secondary transition-colors">
+                      <s.icon className="h-5 w-5" />
+                    </a>
+                  ))}
                 </div>
-              ))}
+              )}
             </div>
-          </div>
-        </section>
-      )}
+
+            <div className="rounded-2xl bg-primary p-6 text-primary-foreground">
+              <Store className="h-6 w-6 mb-3 opacity-90" />
+              <h2 className="text-xl text-primary-foreground">Is this your business?</h2>
+              <p className="mt-2 text-sm text-primary-foreground/85">Claim this listing to update details, photos and offers.</p>
+              <Button asChild variant="secondary" className="mt-4 w-full rounded-full h-11">
+                <Link to={`/${townSlug}/add-listing?claim=${encodeURIComponent(business.slug)}`}>Claim this listing</Link>
+              </Button>
+            </div>
+          </aside>
+        </div>
+
+        <div className="flex justify-center"><AdBanner /></div>
+
+        {related.length > 0 && (
+          <section className="border-t border-border py-12 md:py-16">
+            <p className="eyebrow mb-2">More like this</p>
+            <h2 className="text-3xl mb-8">Other {business.category.toLowerCase()} in {town.name}</h2>
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 md:gap-7">
+              {related.map((b) => <BusinessCard key={b.id} business={b} />)}
+            </div>
+          </section>
+        )}
+      </div>
+
+      {/* Mobile sticky action row (sits above the bottom bar) */}
+      <div className="lg:hidden fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t border-border bg-background/95 backdrop-blur-md">
+        <div className="container flex items-center gap-2 py-2.5">
+          {actions.map((a) => (
+            <a
+              key={a.label}
+              href={a.href}
+              target={a.external ? "_blank" : undefined}
+              rel={a.external ? "noopener noreferrer" : undefined}
+              className={cn(
+                "flex h-11 flex-1 items-center justify-center gap-1.5 rounded-full text-sm font-semibold transition-transform active:scale-95",
+                a.label === "Call" ? "bg-primary text-primary-foreground" : "border border-border bg-card text-foreground"
+              )}
+            >
+              <a.icon className="h-4 w-4" /> {a.label}
+            </a>
+          ))}
+          <FavoriteButton businessId={business.id} size="md" className="h-11 w-11 shrink-0" />
+        </div>
+      </div>
+      <div className="lg:hidden h-16" aria-hidden="true" />
     </Layout>
   );
 };
