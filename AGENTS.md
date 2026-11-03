@@ -1,0 +1,3 @@
+- Towns and AdSense ID live in `src/config/site.ts`; components read towns from there, never hard-code a town (keeps the site multi-town ready).
+- All business data comes from the database via `src/hooks/useBusinesses.ts`; no static business lists in the bundle (a stale static list caused "Business Not Found").
+- Colours are semantic tokens in `src/index.css` (light ivory/forest/gold theme); brand colours (Google, Tripadvisor) are tokens too.
