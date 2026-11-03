@@ -29,7 +29,7 @@ interface DbBusiness {
   google_place_id?: string | null;
   google_maps_url?: string | null;
   review_count?: number | null;
-  google_reviews?: GoogleReview[] | null;
+  google_reviews?: unknown;
   google_photo_url?: string | null;
   google_last_synced_at?: string | null;
   logo_url?: string | null;
@@ -37,7 +37,7 @@ interface DbBusiness {
   tiktok_url?: string | null;
   latitude?: number | null;
   longitude?: number | null;
-  gallery?: string[] | null;
+  gallery?: unknown;
   offers?: string | null;
 }
 
@@ -67,7 +67,7 @@ const mapDbToBusiness = (db: DbBusiness): Business => ({
   googlePlaceId: db.google_place_id || undefined,
   googleMapsUrl: db.google_maps_url || undefined,
   reviewCount: db.review_count ?? undefined,
-  googleReviews: Array.isArray(db.google_reviews) ? db.google_reviews : undefined,
+  googleReviews: Array.isArray(db.google_reviews) ? (db.google_reviews as GoogleReview[]) : undefined,
   googlePhotoUrl: db.google_photo_url || undefined,
   googleLastSyncedAt: db.google_last_synced_at || undefined,
   logoUrl: db.logo_url || undefined,
@@ -75,7 +75,7 @@ const mapDbToBusiness = (db: DbBusiness): Business => ({
   tiktokUrl: db.tiktok_url || undefined,
   latitude: db.latitude ?? undefined,
   longitude: db.longitude ?? undefined,
-  gallery: Array.isArray(db.gallery) ? db.gallery.filter((u) => typeof u === "string") : undefined,
+  gallery: Array.isArray(db.gallery) ? (db.gallery as unknown[]).filter((u): u is string => typeof u === "string") : undefined,
   offers: db.offers || undefined,
 });
 
