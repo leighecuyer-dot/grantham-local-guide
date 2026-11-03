@@ -6,6 +6,7 @@ import { Mail } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useTown } from "@/contexts/TownContext";
+import { LogoMark } from "@/components/Header";
 
 const Footer = () => {
   const [email, setEmail] = useState("");
@@ -50,7 +51,7 @@ const Footer = () => {
   };
 
   return (
-    <footer className="border-t border-border bg-muted/30">
+    <footer className="border-t border-border bg-secondary/50">
       <div className="container py-12">
         {/* Newsletter Section */}
         <div className="mb-12 pb-12 border-b border-border">
@@ -70,9 +71,10 @@ const Footer = () => {
                 placeholder="Enter your email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="flex-1 h-11 bg-background"
+                className="flex-1 h-12 rounded-full bg-card px-5"
+                aria-label="Email address"
               />
-              <Button type="submit" disabled={isLoading} className="h-11 px-6">
+              <Button type="submit" disabled={isLoading} className="h-12 px-6 rounded-full">
                 {isLoading ? "Subscribing..." : "Subscribe"}
               </Button>
             </form>
@@ -85,9 +87,7 @@ const Footer = () => {
         <div className="grid gap-8 md:grid-cols-4">
           <div className="md:col-span-2">
             <Link to={`/${townSlug}`} className="flex items-center gap-2 mb-4">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary">
-                <span className="text-lg font-bold text-primary-foreground">D</span>
-              </div>
+              <LogoMark />
               <span className="font-display text-xl font-semibold text-foreground">
                 Discover Local
               </span>
@@ -171,15 +171,12 @@ const Footer = () => {
             <p className="text-sm text-muted-foreground">
               © {new Date().getFullYear()} Discover Local. All rights reserved.
             </p>
-            <p className="text-xs text-primary/70 mt-1">
-              Founder Pricing available during launch period.
-            </p>
           </div>
           <div className="flex items-center gap-4 text-sm text-muted-foreground">
             <Link to={`/${townSlug}/about`} className="hover:text-primary transition-colors">Terms</Link>
             <Link to={`/${townSlug}/about`} className="hover:text-primary transition-colors">Privacy</Link>
             <Link to="/admin" className="hover:text-primary transition-colors">Admin</Link>
-            <span>Made with ❤️ in {town.name}</span>
+            <span>Made in {town.name}</span>
           </div>
         </div>
       </div>
