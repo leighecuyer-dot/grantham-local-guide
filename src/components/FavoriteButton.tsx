@@ -27,7 +27,7 @@ const FavoriteButton = ({ businessId, className, size = "sm" }: FavoriteButtonPr
       className={cn(
         "flex items-center justify-center rounded-full bg-background/80 backdrop-blur-sm border border-border hover:bg-background transition-all",
         buttonSize,
-        favorited && "bg-rose-500/10 border-rose-500/30",
+        favorited && "bg-favorite/10 border-favorite/30",
         className
       )}
       aria-label={favorited ? "Remove from favorites" : "Add to favorites"}
@@ -36,7 +36,7 @@ const FavoriteButton = ({ businessId, className, size = "sm" }: FavoriteButtonPr
         className={cn(
           "transition-all",
           iconSize,
-          favorited ? "fill-rose-500 text-rose-500" : "text-muted-foreground hover:text-rose-500"
+          favorited ? "fill-favorite text-favorite" : "text-muted-foreground hover:text-favorite"
         )}
       />
     </button>

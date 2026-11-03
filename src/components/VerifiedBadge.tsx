@@ -14,12 +14,12 @@ const VerifiedBadge = ({ className, showText = false, size = "md" }: VerifiedBad
   return (
     <div
       className={cn(
-        "inline-flex items-center gap-1 text-blue-500",
+        "inline-flex items-center gap-1 text-verified",
         className
       )}
       title="Verified Business"
     >
-      <BadgeCheck className={cn(iconSize, "fill-blue-500 text-white")} />
+      <BadgeCheck className={cn(iconSize, "fill-verified text-card")} />
       {showText && <span className={cn(textSize, "font-medium")}>Verified</span>}
     </div>
   );

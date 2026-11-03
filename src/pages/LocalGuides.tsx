@@ -33,7 +33,7 @@ const LocalGuides = () => {
       link: `/${townSlug}/category/${getCategorySlug("Café")}`,
     },
     {
-      title: `Best Salons for 2025`,
+      title: `Best Salons in ${town.name}`,
       description: "Award-winning beauty treatments and expert stylists",
       icon: <Scissors className="w-5 h-5" />,
       businesses: topSalons,
