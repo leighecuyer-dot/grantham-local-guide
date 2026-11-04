@@ -18,7 +18,7 @@ const Footer = () => {
   const linkCls = "text-sm text-muted-foreground hover:text-primary transition-colors";
 
   return (
-    <footer className="border-t border-border bg-secondary/50">
+    <footer className="border-t border-border bg-card">
       <div className="container py-12 md:py-16">
         <div className="mb-12 grid gap-6 border-b border-border pb-12 md:grid-cols-2 md:items-center">
           <div>
