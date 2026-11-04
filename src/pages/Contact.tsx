@@ -1,3 +1,4 @@
+import { CONTACT_EMAIL } from "@/config/site";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useForm } from "react-hook-form";
@@ -110,7 +111,7 @@ const Contact = () => {
                   </div>
                   <div>
                     <h3 className="font-semibold text-foreground mb-1">Email</h3>
-                    <p className="text-muted-foreground">hello@granthamlocal.co.uk</p>
+                    <a href={`mailto:${CONTACT_EMAIL}`} className="text-muted-foreground hover:text-primary">{CONTACT_EMAIL}</a>
                   </div>
                 </div>
                 <div className="flex items-start gap-4">

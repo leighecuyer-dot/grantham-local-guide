@@ -15,6 +15,7 @@ import { getCategorySlug, type Business as BusinessT } from "@/types/business";
 import { getBusinessImage, isPlaceholderImage } from "@/lib/categoryPlaceholders";
 import { getOpenStatus } from "@/lib/openStatus";
 import { cn } from "@/lib/utils";
+import { SITE_URL } from "@/config/site";
 
 const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"] as const;
 
@@ -139,7 +140,7 @@ const Business = () => {
   const reviews = (business.googleReviews ?? []).filter((r) => r && r.text).slice(0, 5);
   const gallery = (business.gallery ?? []).filter(Boolean);
   const mapQuery = encodeURIComponent(`${business.name}, ${business.address}`);
-  const pageUrl = typeof window !== "undefined" ? window.location.href : "";
+  const pageUrl = `${SITE_URL}/${townSlug}/business/${business.slug}`;
   const socials = [
     business.facebookUrl && { href: ensureUrl(business.facebookUrl), label: "Facebook", icon: Facebook },
     business.instagram && { href: instagramUrl(business.instagram), label: "Instagram", icon: Instagram },
