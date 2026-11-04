@@ -49,6 +49,41 @@ export type Database = {
           },
         ]
       }
+      business_owners: {
+        Row: {
+          business_id: string
+          claimed_at: string | null
+          owner_email: string | null
+          owner_name: string | null
+          owner_phone: string | null
+          updated_at: string
+        }
+        Insert: {
+          business_id: string
+          claimed_at?: string | null
+          owner_email?: string | null
+          owner_name?: string | null
+          owner_phone?: string | null
+          updated_at?: string
+        }
+        Update: {
+          business_id?: string
+          claimed_at?: string | null
+          owner_email?: string | null
+          owner_name?: string | null
+          owner_phone?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "business_owners_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: true
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       businesses: {
         Row: {
           address: string

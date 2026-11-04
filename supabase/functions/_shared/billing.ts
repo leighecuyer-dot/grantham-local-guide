@@ -47,7 +47,10 @@ export async function applySubscription(
   if (error) throw new Error(`Business update failed: ${error.message}`);
 
   if (extra.email) {
-    await db.from("businesses").update({ owner_email: extra.email }).eq("id", businessId).is("owner_email", null);
+    // Owner contact lives in the admin-only business_owners table; only fill it if empty.
+    const { data: owner } = await db.from("business_owners").select("owner_email").eq("business_id", businessId).maybeSingle();
+    if (!owner) await db.from("business_owners").insert({ business_id: businessId, owner_email: extra.email });
+    else if (!owner.owner_email) await db.from("business_owners").update({ owner_email: extra.email }).eq("business_id", businessId);
   }
 
   const customerId = typeof sub.customer === "string" ? sub.customer : sub.customer?.id;
