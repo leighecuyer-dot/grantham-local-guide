@@ -439,7 +439,7 @@ const Business = () => {
               <span className="sr-only min-[380px]:not-sr-only truncate">{a.label}</span>
             </a>
           ))}
-          <FavoriteButton businessId={business.id} size="md" className="h-11 w-11 min-w-11 shrink-0" />
+          <FavoriteButton businessId={business.id} size="md" className="h-11 w-11 min-w-[2.75rem] shrink-0" />
         </div>
       </div>
       <div className="lg:hidden h-[4.25rem]" aria-hidden="true" />
