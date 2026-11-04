@@ -14,7 +14,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { SUBSCRIPTION_TIERS, getTierByProductId, SubscriptionTier } from "@/lib/stripe-config";
 import { toast } from "@/hooks/use-toast";
 import granthamSkyline from "@/assets/grantham-skyline.jpg";
-import discoverLocalLogo from "@/assets/discover-local-logo.png";
 
 const Advertise = () => {
   const { town, townSlug } = useTown();
