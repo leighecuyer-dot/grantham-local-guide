@@ -14,7 +14,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { useTown } from "@/contexts/TownContext";
 import { toast } from "sonner";
 
-const optUrl = z.string().trim().max(300).url("Please enter a full link starting with https://").optional().or(z.literal(""));
 const optText = (n: number) => z.string().trim().max(n).optional().or(z.literal(""));
 
 const schema = z.object({
@@ -23,7 +22,7 @@ const schema = z.object({
   description: optText(2000),
   address: optText(300),
   phone: optText(30),
-  website: optUrl,
+  website: optText(300),
   email: z.string().trim().max(255).email("Enter a valid email").optional().or(z.literal("")),
   facebook: optText(300),
   instagram: optText(300),

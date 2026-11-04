@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Menu, Plus, ChevronDown, MapPin, ArrowRight } from "lucide-react";
+import { Menu, Plus, ChevronDown, MapPin, ArrowRight, Facebook } from "lucide-react";
+import { FACEBOOK_PAGE_URL } from "@/config/site";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useTown, TOWNS } from "@/contexts/TownContext";
@@ -96,6 +97,11 @@ const Header = () => {
               {link.label}
             </Link>
           ))}
+          {FACEBOOK_PAGE_URL && (
+            <a href={FACEBOOK_PAGE_URL} target="_blank" rel="noopener noreferrer" aria-label="Discover Local on Facebook" className="ml-1 flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary hover:text-foreground">
+              <Facebook className="h-4 w-4" />
+            </a>
+          )}
           <Button asChild className="ml-2 rounded-full h-9 px-4" size="sm">
             <Link to={`/${townSlug}/add-listing`}>
               <Plus className="w-4 h-4 mr-1" />
@@ -151,6 +157,11 @@ const Header = () => {
                 </div>
               </div>
             </nav>
+            {FACEBOOK_PAGE_URL && (
+              <a href={FACEBOOK_PAGE_URL} target="_blank" rel="noopener noreferrer" className="mx-7 mb-3 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
+                <Facebook className="h-4 w-4" /> Follow us on Facebook
+              </a>
+            )}
             <div className="p-4 border-t border-border pb-[calc(1rem+env(safe-area-inset-bottom))]">
               <Button asChild className="w-full h-12 rounded-full">
                 <Link to={`/${townSlug}/add-listing`} onClick={() => setIsOpen(false)}>

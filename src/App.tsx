@@ -19,6 +19,10 @@ import Portfolio from "./pages/Portfolio";
 import Favorites from "./pages/Favorites";
 import Admin from "./pages/Admin";
 import NotFound from "./pages/NotFound";
+import ClaimListing from "./pages/ClaimListing";
+import Legal from "./pages/Legal";
+import CookieBanner from "@/components/CookieBanner";
+import ConsentScripts from "@/components/ConsentScripts";
 
 const queryClient = new QueryClient();
 
@@ -33,6 +37,9 @@ const AnimatedRoutes = () => {
         
         {/* Admin routes (outside town context) */}
         <Route path="/admin" element={<Admin />} />
+        <Route path="/privacy" element={<Navigate to="/grantham/privacy" replace />} />
+        <Route path="/cookies" element={<Navigate to="/grantham/cookies" replace />} />
+        <Route path="/terms" element={<Navigate to="/grantham/terms" replace />} />
 
         {/* Redirect common mistaken admin URLs back to /admin */}
         <Route path="/:town/admin/*" element={<Navigate to="/admin" replace />} />
@@ -54,6 +61,10 @@ const AnimatedRoutes = () => {
               <Route path="/ai-tools" element={<AITools />} />
               <Route path="/portfolio" element={<Portfolio />} />
               <Route path="/favorites" element={<Favorites />} />
+              <Route path="/claim/:slug" element={<ClaimListing />} />
+              <Route path="/privacy" element={<Legal kind="privacy" />} />
+              <Route path="/cookies" element={<Legal kind="cookies" />} />
+              <Route path="/terms" element={<Legal kind="terms" />} />
             </Routes>
           </TownProvider>
         } />
@@ -72,6 +83,8 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <AnimatedRoutes />
+        <CookieBanner />
+        <ConsentScripts />
       </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>

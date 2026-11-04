@@ -369,7 +369,7 @@ const Business = () => {
               <h2 className="text-xl text-primary-foreground">Is this your business?</h2>
               <p className="mt-2 text-sm text-primary-foreground/85">Claim this listing to update details, photos and offers.</p>
               <Button asChild variant="secondary" className="mt-4 w-full rounded-full h-11">
-                <Link to={`/${townSlug}/add-listing?claim=${encodeURIComponent(business.slug)}`}>Claim this listing</Link>
+                <Link to={`/${townSlug}/claim/${business.slug}`}>Claim this listing</Link>
               </Button>
             </div>
           </aside>

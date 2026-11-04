@@ -7,6 +7,7 @@ import BusinessCard, { BusinessGridSkeleton } from "@/components/BusinessCard";
 import SearchBar from "@/components/SearchBar";
 import AdBanner from "@/components/AdBanner";
 import SEOHead from "@/components/SEOHead";
+import NewsletterSignup from "@/components/NewsletterSignup";
 import { CATEGORIES, Category, getCategorySlug } from "@/types/business";
 import { useFeaturedBusinesses, useLatestBusinesses, useTrendingBusinesses, useBusinessCount, useCategoryCounts } from "@/hooks/useBusinesses";
 import { useTown } from "@/contexts/TownContext";
@@ -158,6 +159,18 @@ const Index = () => {
       <div className="container flex justify-center">
         <AdBanner />
       </div>
+
+      {/* Newsletter */}
+      <section className="pb-16 md:pb-20">
+        <div className="container">
+          <div className="mx-auto max-w-2xl rounded-3xl border border-border/70 bg-card px-6 py-10 text-center md:px-12 md:py-14">
+            <p className="eyebrow mb-3">The newsletter</p>
+            <h2 className="text-3xl md:text-4xl text-balance">The best of {town.name}, in your inbox</h2>
+            <p className="mt-3 mb-6 text-muted-foreground">New independents and local finds — no spam.</p>
+            <NewsletterSignup className="text-left" />
+          </div>
+        </div>
+      </section>
 
       {/* Subtle business band */}
       <section className="pb-16 md:pb-24">
