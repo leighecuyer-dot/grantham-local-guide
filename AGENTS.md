@@ -4,3 +4,6 @@
 - Third-party marketing/ad scripts (AdSense, Meta Pixel) load only via `ConsentScripts`/`useConsent` after advertising consent; never add them to index.html.
 - Canonical URLs, og:url, JSON-LD and the sitemap use `SITE_URL` from `src/config/site.ts`; `scripts/sitemap.mjs` regenerates the sitemap at build time from the database.
 - Public forms write only to insert-only tables (`listing_submissions`, `newsletter_subscribers`); admins review in the Submissions tab.
+- `src/lib/stripe-config.ts` is the only place prices, tiers, features and price IDs live; `supabase/functions/_shared/stripe-catalog.ts` mirrors the server-needed parts and `src/lib/stripe-config.test.ts` fails if they drift (edge functions can't import `src/`).
+- Plan placement/gating goes through `src/lib/ranking.ts` (effectivePlan, rankBusinesses) so category, search and home agree.
+- Stripe IDs and billing email live in admin-only `business_billing`, not on the publicly readable `businesses` table; plan state on `businesses` is written by the `stripe-webhook` function (or admin override).
