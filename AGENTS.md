@@ -7,3 +7,4 @@
 - `src/lib/stripe-config.ts` is the only place prices, tiers, features and price IDs live; `supabase/functions/_shared/stripe-catalog.ts` mirrors the server-needed parts and `src/lib/stripe-config.test.ts` fails if they drift (edge functions can't import `src/`).
 - Plan placement/gating goes through `src/lib/ranking.ts` (effectivePlan, rankBusinesses) so category, search and home agree.
 - Stripe IDs and billing email live in admin-only `business_billing`, not on the publicly readable `businesses` table; plan state on `businesses` is written by the `stripe-webhook` function (or admin override).
+- Owner contact details (name/email/phone) live only in admin-only `business_owners`; the old columns on `businesses` are deprecated and a trigger forces them NULL.
