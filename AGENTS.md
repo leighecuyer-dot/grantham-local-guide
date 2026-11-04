@@ -1,3 +1,6 @@
 - Towns and AdSense ID live in `src/config/site.ts`; components read towns from there, never hard-code a town (keeps the site multi-town ready).
 - All business data comes from the database via `src/hooks/useBusinesses.ts`; no static business lists in the bundle (a stale static list caused "Business Not Found").
 - Colours are semantic tokens in `src/index.css` (light ivory/forest/gold theme); brand colours (Google, Tripadvisor) are tokens too.
+- Third-party marketing/ad scripts (AdSense, Meta Pixel) load only via `ConsentScripts`/`useConsent` after advertising consent; never add them to index.html.
+- Canonical URLs, og:url, JSON-LD and the sitemap use `SITE_URL` from `src/config/site.ts`; `scripts/sitemap.mjs` regenerates the sitemap at build time from the database.
+- Public forms write only to insert-only tables (`listing_submissions`, `newsletter_subscribers`); admins review in the Submissions tab.
