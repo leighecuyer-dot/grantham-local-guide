@@ -26,7 +26,7 @@ const Favorites = () => {
         .in("id", favorites);
       
       if (error) throw error;
-      return (data || []).map(mapDbToBusiness);
+      return (data || []).map((row) => mapDbToBusiness(row as never));
     },
     enabled: favorites.length > 0,
   });
