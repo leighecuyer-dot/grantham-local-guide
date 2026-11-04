@@ -14,6 +14,7 @@ import Contact from "./pages/Contact";
 import About from "./pages/About";
 import LocalGuides from "./pages/LocalGuides";
 import Advertise from "./pages/Advertise";
+import AdvertiseSuccess from "./pages/AdvertiseSuccess";
 import AITools from "./pages/AITools";
 import Portfolio from "./pages/Portfolio";
 import Favorites from "./pages/Favorites";
@@ -58,6 +59,7 @@ const AnimatedRoutes = () => {
               <Route path="/about" element={<About />} />
               <Route path="/local-guides" element={<LocalGuides />} />
               <Route path="/advertise" element={<Advertise />} />
+              <Route path="/advertise/success" element={<AdvertiseSuccess />} />
               <Route path="/ai-tools" element={<AITools />} />
               <Route path="/portfolio" element={<Portfolio />} />
               <Route path="/favorites" element={<Favorites />} />

@@ -19,6 +19,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { useAuth, useIsAdmin } from "@/hooks/useAuth";
+import AdminPlanCell from "@/components/admin/AdminPlanCell";
 import { supabase } from "@/integrations/supabase/client";
 import { useBusinesses, useCreateBusiness, useUpdateBusiness, useDeleteBusiness, CreateBusinessInput } from "@/hooks/useBusinesses";
 import { CATEGORIES, BUSINESS_TAGS, Category, BusinessTag } from "@/types/business";
@@ -380,7 +381,7 @@ const BusinessForm = ({
             checked={formData.featured}
             onCheckedChange={(checked) => setFormData({ ...formData, featured: !!checked })}
           />
-          <Label htmlFor="featured">Featured Business</Label>
+          <Label htmlFor="featured">Featured (legacy — follows Spotlight plan)</Label>
         </div>
         <div className="flex items-center space-x-2">
           <Checkbox
@@ -732,7 +733,7 @@ const Admin = () => {
                     <th className="text-left px-4 py-3 font-medium text-foreground">Business</th>
                     <th className="text-left px-4 py-3 font-medium text-foreground">Category</th>
                     <th className="text-left px-4 py-3 font-medium text-foreground">Town</th>
-                    <th className="text-left px-4 py-3 font-medium text-foreground">Featured</th>
+                    <th className="text-left px-4 py-3 font-medium text-foreground">Plan</th>
                     <th className="text-left px-4 py-3 font-medium text-foreground">Views</th>
                     <th className="text-right px-4 py-3 font-medium text-foreground">Actions</th>
                   </tr>
@@ -760,11 +761,7 @@ const Admin = () => {
                       <td className="px-4 py-3 text-muted-foreground">{business.category}</td>
                       <td className="px-4 py-3 text-muted-foreground capitalize">grantham</td>
                       <td className="px-4 py-3">
-                        {business.featured && (
-                          <span className="px-2 py-1 bg-primary/20 text-primary text-xs rounded-full">
-                            Featured
-                          </span>
-                        )}
+                        <AdminPlanCell business={business} />
                       </td>
                       <td className="px-4 py-3 text-muted-foreground">{business.views}</td>
                       <td className="px-4 py-3">

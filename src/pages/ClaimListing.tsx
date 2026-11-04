@@ -44,6 +44,13 @@ const ClaimListing = () => {
                   instagram: business.instagram ?? "",
                 }}
               />
+              <div className="mt-8 rounded-3xl border border-gold/40 bg-accent/50 p-6 text-center">
+                <p className="font-display text-xl text-foreground">Want more than a free listing?</p>
+                <p className="mt-1 text-sm text-muted-foreground">Upgrade to Local or Spotlight — no account needed, no minimum term.</p>
+                <Button asChild className="mt-4 rounded-full">
+                  <Link to={`/${townSlug}/advertise?business_id=${business.id}&business=${encodeURIComponent(business.name)}`}>Upgrade this listing</Link>
+                </Button>
+              </div>
             </>
           )}
         </div>

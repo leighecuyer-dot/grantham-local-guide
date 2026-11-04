@@ -13,6 +13,8 @@ import { useFeaturedBusinesses, useLatestBusinesses, useTrendingBusinesses, useB
 import { useTown } from "@/contexts/TownContext";
 import { DEFAULT_HERO_IMAGE } from "@/config/site";
 import type { Business } from "@/types/business";
+import { spotlightRotation } from "@/lib/ranking";
+import { PLANS } from "@/lib/stripe-config";
 
 const categoryIcons = makeCategoryIcons("w-5 h-5");
 
@@ -46,7 +48,8 @@ const BusinessGrid = ({ loading, items, empty }: { loading: boolean; items: Busi
 
 const Index = () => {
   const { town, townSlug } = useTown();
-  const { data: featured = [], isLoading: featuredLoading } = useFeaturedBusinesses(townSlug);
+  const { data: spotlightRaw = [], isLoading: featuredLoading } = useFeaturedBusinesses(townSlug);
+  const featured = spotlightRotation(spotlightRaw);
   const { data: latest = [], isLoading: latestLoading } = useLatestBusinesses(townSlug, 6);
   const { data: trending = [], isLoading: trendingLoading } = useTrendingBusinesses(townSlug, 6);
   const { data: count } = useBusinessCount(townSlug);
@@ -109,9 +112,9 @@ const Index = () => {
         <section className="section-padding">
           <div className="container">
             <SectionHeader
-              eyebrow="Editor's picks"
-              title="Featured local favourites"
-              subtitle={`Hand-picked independents worth knowing in ${town.name}.`}
+              eyebrow={PLANS.spotlight.name}
+              title={`In the spotlight in ${town.name}`}
+              subtitle="Local independents featured on Discover Local — rotating daily."
               link={{ to: `/${townSlug}/categories`, label: "View all" }}
             />
             <BusinessGrid loading={featuredLoading} items={featured.slice(0, 6)} empty="" />
@@ -180,7 +183,7 @@ const Index = () => {
               <p className="eyebrow mb-3 text-primary-foreground/75">For local businesses</p>
               <h2 className="text-3xl md:text-4xl text-primary-foreground">Own an independent in {town.name}?</h2>
               <p className="mt-3 text-primary-foreground/85">
-                Get discovered by people who want to spend locally. Early listings benefit from launch rates.
+                Get discovered by people who want to spend locally. Free listings for every independent — upgrade any time, no minimum term.
               </p>
             </div>
             <div className="flex flex-col gap-3 sm:flex-row">

@@ -16,6 +16,9 @@ import { getBusinessImage, isPlaceholderImage } from "@/lib/categoryPlaceholders
 import { getOpenStatus } from "@/lib/openStatus";
 import { cn } from "@/lib/utils";
 import { SITE_URL } from "@/config/site";
+import { hasPaidFeatures, effectivePlan } from "@/lib/ranking";
+import { PLANS } from "@/lib/stripe-config";
+import { MessageSquare, Sparkles } from "lucide-react";
 
 const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"] as const;
 
@@ -137,8 +140,16 @@ const Business = () => {
   const status = getOpenStatus(business.openingHours);
   const todayKey = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "long" }).format(new Date()).toLowerCase();
   const hasHours = business.openingHours && Object.values(business.openingHours).some(Boolean);
-  const reviews = (business.googleReviews ?? []).filter((r) => r && r.text).slice(0, 5);
-  const gallery = (business.gallery ?? []).filter(Boolean);
+  const paid = hasPaidFeatures(business);
+  const plan = effectivePlan(business);
+  // Local/Spotlight-only: Google reviews block, gallery, offers, enquiry button.
+  const reviews = paid ? (business.googleReviews ?? []).filter((r) => r && r.text).slice(0, 5) : [];
+  const gallery = paid ? (business.gallery ?? []).filter(Boolean).slice(0, 10) : [];
+  const offers = paid ? business.offers : undefined;
+  const enquiryHref = paid && business.email
+    ? `mailto:${business.email}?subject=${encodeURIComponent(`Enquiry via Discover Local`)}`
+    : undefined;
+  const upgradeHref = `/${townSlug}/advertise?business_id=${business.id}&business=${encodeURIComponent(business.name)}`;
   const mapQuery = encodeURIComponent(`${business.name}, ${business.address}`);
   const pageUrl = `${SITE_URL}/${townSlug}/business/${business.slug}`;
   const socials = [
@@ -190,6 +201,11 @@ const Business = () => {
             <div className="flex items-center gap-2 mb-2">
               <span className="eyebrow">{business.category}</span>
               {business.verified && <VerifiedBadge />}
+              {plan !== "free" && (
+                <span className={cn("rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider", plan === "spotlight" ? "bg-gold text-primary-foreground" : "bg-accent text-primary")}>
+                  {PLANS[plan].name}
+                </span>
+              )}
             </div>
             <div className="flex items-start justify-between gap-4">
               <h1 className="text-4xl md:text-5xl">{business.name}</h1>
@@ -224,17 +240,27 @@ const Business = () => {
                     </a>
                   </Button>
                 ))}
+                {enquiryHref && (
+                  <Button asChild variant="outline" className="rounded-full h-11 px-5">
+                    <a href={enquiryHref}><MessageSquare className="h-4 w-4 mr-2" /> Send an enquiry</a>
+                  </Button>
+                )}
               </div>
+            )}
+            {enquiryHref && (
+              <Button asChild className="mt-6 w-full rounded-full h-11 lg:hidden">
+                <a href={enquiryHref}><MessageSquare className="h-4 w-4 mr-2" /> Send an enquiry</a>
+              </Button>
             )}
 
             <p className="mt-8 text-lg leading-relaxed text-foreground/85">{business.description}</p>
 
-            {business.offers && (
+            {offers && (
               <div className="mt-6 flex gap-3 rounded-2xl border border-gold/30 bg-accent/60 p-5">
                 <Tag className="h-5 w-5 shrink-0 text-gold" />
                 <div>
                   <p className="font-display font-semibold text-foreground">Current offer</p>
-                  <p className="text-sm text-foreground/80 whitespace-pre-line">{business.offers}</p>
+                  <p className="text-sm text-foreground/80 whitespace-pre-line">{offers}</p>
                 </div>
               </div>
             )}
@@ -372,6 +398,11 @@ const Business = () => {
               <Button asChild variant="secondary" className="mt-4 w-full rounded-full h-11">
                 <Link to={`/${townSlug}/claim/${business.slug}`}>Claim this listing</Link>
               </Button>
+              {plan !== "spotlight" && (
+                <Button asChild variant="ghost" className="mt-2 w-full rounded-full h-11 text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground">
+                  <Link to={upgradeHref}><Sparkles className="h-4 w-4 mr-2" /> Upgrade this listing</Link>
+                </Button>
+              )}
             </div>
           </aside>
         </div>

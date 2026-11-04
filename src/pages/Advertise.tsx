@@ -1,758 +1,340 @@
-import { useState, useEffect } from "react";
-import { useSearchParams, Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { Check, Minus, Loader2, ShieldCheck, MapPin, Store, CalendarX, Globe, Sparkles } from "lucide-react";
 import Layout from "@/components/Layout";
-import LogoBanner from "@/components/LogoBanner";
+import SEOHead from "@/components/SEOHead";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Check, Star, Zap, Crown, ArrowRight, Loader2, ChevronDown, Globe, Palette, Smartphone, Search, Rocket, Store, Code } from "lucide-react";
-import { useAuth } from "@/hooks/useAuth";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import RegisterInterestDialog from "@/components/RegisterInterestDialog";
 import { useTown } from "@/contexts/TownContext";
-import { supabase } from "@/integrations/supabase/client";
-import { SUBSCRIPTION_TIERS, getTierByProductId, SubscriptionTier } from "@/lib/stripe-config";
-import { toast } from "@/hooks/use-toast";
-import granthamSkyline from "@/assets/grantham-skyline.jpg";
+import { useBusinessCount, useFoundingCount } from "@/hooks/useBusinesses";
+import { startCheckout } from "@/lib/checkout";
+import { cn } from "@/lib/utils";
+import { toast } from "sonner";
+import {
+  PLANS, WEBSITE_PACKAGES, SITE_SPOTLIGHT_BUNDLE, NO_MINIMUM_TERM, FOUNDING_LIMIT, FOUNDING_DEADLINE,
+  SPOTLIGHT_PER_CATEGORY, STRIPE_CUSTOMER_PORTAL_LOGIN_URL, TRIAL_ENABLED, TRIAL_DAYS,
+  visibleFeatures, isPurchasable, isFoundingOpen, foundingPlacesLeft, formatGBP,
+  type BillingInterval, type CheckoutTier, type PaidPlan, type PlanTier,
+} from "@/lib/stripe-config";
+
+const deadlineLabel = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/London" }).format(new Date(FOUNDING_DEADLINE));
+
+type Interest = { tier: string; interval: "month" | "year" | "one_off"; label: string } | null;
+
+const COMPARISON: { label: string; free: boolean; local: boolean; spotlight: boolean }[] = [
+  { label: "Claimable listing with contact details & map", free: true, local: true, spotlight: true },
+  { label: "Logo or 1 photo", free: true, local: true, spotlight: true },
+  { label: "Google rating", free: true, local: true, spotlight: true },
+  { label: "Verified badge", free: false, local: true, spotlight: true },
+  { label: "Logo + up to 10 photos", free: false, local: true, spotlight: true },
+  { label: "Opening hours, website & social links", free: false, local: true, spotlight: true },
+  { label: "Google reviews on your page", free: false, local: true, spotlight: true },
+  { label: "Offers & enquiry button", free: false, local: true, spotlight: true },
+  { label: "Shown above free listings", free: false, local: true, spotlight: true },
+  { label: `Top-${SPOTLIGHT_PER_CATEGORY} placement in your category`, free: false, local: false, spotlight: true },
+  { label: "Homepage rotation", free: false, local: false, spotlight: true },
+  { label: "1 Facebook post per month", free: false, local: false, spotlight: true },
+  { label: "Quarterly 'Meet the business' feature", free: false, local: false, spotlight: true },
+  { label: "Events & offers promoted", free: false, local: false, spotlight: true },
+];
 
 const Advertise = () => {
   const { town, townSlug } = useTown();
-  const { user, session } = useAuth();
-  const [searchParams] = useSearchParams();
+  const [params] = useSearchParams();
+  const businessId = params.get("business_id");
+  const businessName = params.get("business");
+  const [interval, setInterval] = useState<BillingInterval>("month");
   const [loading, setLoading] = useState<string | null>(null);
-  const [currentTier, setCurrentTier] = useState<SubscriptionTier>("free");
-  const [checkingSubscription, setCheckingSubscription] = useState(false);
-  const [businessCount, setBusinessCount] = useState<number>(0);
+  const [interest, setInterest] = useState<Interest>(null);
+  const { data: count } = useBusinessCount(townSlug);
+  const { data: foundingCount, isSuccess: foundingLoaded } = useFoundingCount();
+  const founding = foundingLoaded && isFoundingOpen(foundingCount ?? 0);
+  const placesLeft = foundingPlacesLeft(foundingCount ?? 0);
 
-  // Fetch business count
   useEffect(() => {
-    const fetchBusinessCount = async () => {
-      const { count, error } = await supabase
-        .from("businesses")
-        .select("*", { count: "exact", head: true })
-        .eq("town", townSlug);
-      
-      if (!error && count !== null) {
-        setBusinessCount(count);
-      }
-    };
+    if (params.get("canceled") === "true") toast("Checkout cancelled — nothing was charged.");
+  }, [params]);
 
-    fetchBusinessCount();
-
-    // Subscribe to real-time changes
-    const channel = supabase
-      .channel("business-count")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "businesses" },
-        () => fetchBusinessCount()
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [townSlug]);
-
-  // Check for success/cancel from Stripe
-  useEffect(() => {
-    if (searchParams.get("success") === "true") {
-      toast({
-        title: "Subscription successful!",
-        description: "Thank you for subscribing. Your listing will be upgraded shortly.",
-      });
-      checkSubscription();
-    } else if (searchParams.get("canceled") === "true") {
-      toast({
-        title: "Subscription canceled",
-        description: "You can subscribe anytime to upgrade your listing.",
-        variant: "destructive",
-      });
-    }
-  }, [searchParams]);
-
-  // Check subscription status on mount and when user changes
-  useEffect(() => {
-    if (user) {
-      checkSubscription();
-    } else {
-      setCurrentTier("free");
-    }
-  }, [user]);
-
-  const checkSubscription = async () => {
-    if (!session?.access_token) return;
-    
-    setCheckingSubscription(true);
-    try {
-      const { data, error } = await supabase.functions.invoke("check-subscription", {
-        headers: {
-          Authorization: `Bearer ${session.access_token}`,
-        },
-      });
-
-      if (error) throw error;
-
-      if (data?.subscribed && data?.product_id) {
-        setCurrentTier(getTierByProductId(data.product_id));
-      } else {
-        setCurrentTier("free");
-      }
-    } catch (error) {
-      console.error("Error checking subscription:", error);
-    } finally {
-      setCheckingSubscription(false);
-    }
-  };
-
-  const handleSubscribe = async (tier: SubscriptionTier) => {
-    if (!user) {
-      toast({
-        title: "Login required",
-        description: "Please login to subscribe to a plan.",
-        variant: "destructive",
-      });
+  const buy = async (tier: CheckoutTier, iv: BillingInterval, label: string, oneOff = false) => {
+    if (!isPurchasable(tier, iv, founding)) {
+      setInterest({ tier, interval: oneOff ? "one_off" : iv, label });
       return;
     }
-
-    const tierConfig = SUBSCRIPTION_TIERS[tier];
-    if (!tierConfig.priceId) return;
-
     setLoading(tier);
     try {
-      const { data, error } = await supabase.functions.invoke("create-checkout", {
-        body: { priceId: tierConfig.priceId },
-        headers: {
-          Authorization: `Bearer ${session?.access_token}`,
-        },
-      });
-
-      if (error) throw error;
-
-      if (data?.url) {
-        window.open(data.url, "_blank");
-      }
-    } catch (error) {
-      console.error("Error creating checkout:", error);
-      toast({
-        title: "Error",
-        description: "Failed to start checkout. Please try again.",
-        variant: "destructive",
-      });
+      await startCheckout({ tier, interval: iv, town: townSlug, businessId });
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Couldn't start checkout.");
     } finally {
       setLoading(null);
     }
   };
 
-  const handleManageSubscription = async () => {
-    if (!session?.access_token) return;
+  const PlanCard = ({ plan }: { plan: PlanTier }) => {
+    const cfg = PLANS[plan];
+    const paid = plan !== "free";
+    const showFounding = paid && founding && cfg.foundingPrice;
+    const price = showFounding ? cfg.foundingPrice![interval] : cfg.price[interval];
+    const highlighted = plan === "local";
+    const purchasable = paid && isPurchasable(plan as PaidPlan, interval, founding);
+    return (
+      <div className={cn(
+        "relative flex flex-col rounded-3xl border bg-card p-6 md:p-8 shadow-sm",
+        highlighted ? "border-primary ring-1 ring-primary" : plan === "spotlight" ? "border-gold/60" : "border-border/70",
+      )}>
+        {highlighted && <span className="absolute -top-3 left-6 rounded-full bg-primary px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-primary-foreground">Most popular</span>}
+        <p className="eyebrow mb-2">{cfg.name}</p>
+        <p className="text-sm text-muted-foreground">{cfg.tagline}</p>
+        <div className="mt-5 flex items-baseline gap-2">
+          <span className="font-display text-5xl font-semibold text-foreground">{formatGBP(price)}</span>
+          {paid && <span className="text-muted-foreground">/{interval === "month" ? "month" : "year"}</span>}
+        </div>
+        {showFounding ? (
+          <p className="mt-1 text-sm">
+            <span className="text-muted-foreground line-through mr-2">{formatGBP(cfg.price[interval])}</span>
+            <span className="font-semibold text-gold">Founding Member rate — locked in</span>
+          </p>
+        ) : paid ? (
+          <p className="mt-1 text-sm text-muted-foreground">{interval === "year" ? "2 months free vs monthly" : "Billed monthly"}</p>
+        ) : (
+          <p className="mt-1 text-sm text-muted-foreground">Free for every local independent</p>
+        )}
+        {paid && <p className="mt-3 text-sm font-medium text-primary">{NO_MINIMUM_TERM}</p>}
+        {paid && TRIAL_ENABLED && <p className="mt-1 text-sm text-muted-foreground">{TRIAL_DAYS}-day free trial</p>}
 
-    setLoading("manage");
-    try {
-      const { data, error } = await supabase.functions.invoke("customer-portal", {
-        headers: {
-          Authorization: `Bearer ${session.access_token}`,
-        },
-      });
+        <ul className="mt-6 space-y-3 flex-1">
+          {visibleFeatures(plan).map((f) => (
+            <li key={f.label} className="flex gap-3 text-sm text-foreground/85">
+              <Check className="h-4 w-4 mt-0.5 shrink-0 text-primary" /> {f.label}
+            </li>
+          ))}
+        </ul>
 
-      if (error) throw error;
-
-      if (data?.url) {
-        window.open(data.url, "_blank");
-      }
-    } catch (error) {
-      console.error("Error opening portal:", error);
-      toast({
-        title: "Error",
-        description: "Failed to open subscription management. Please try again.",
-        variant: "destructive",
-      });
-    } finally {
-      setLoading(null);
-    }
+        <div className="mt-8">
+          {!paid ? (
+            <Button asChild variant="outline" className="w-full rounded-full h-12">
+              <Link to={`/${townSlug}/add-listing`}>List for free</Link>
+            </Button>
+          ) : (
+            <Button
+              className={cn("w-full rounded-full h-12", plan === "spotlight" && "bg-gold text-primary-foreground hover:bg-gold/90")}
+              variant={purchasable ? "default" : "outline"}
+              disabled={loading === plan}
+              onClick={() => buy(plan as PaidPlan, interval, `${cfg.name} (${interval === "month" ? "monthly" : "yearly"})`)}
+            >
+              {loading === plan && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {purchasable ? `Choose ${cfg.name}` : "Register interest"}
+            </Button>
+          )}
+        </div>
+      </div>
+    );
   };
 
-  const tierIcons = {
-    free: Star,
-    featured: Zap,
-    premium: Crown,
-  };
-
-  const tiers = (["free", "featured", "premium"] as const).map((key) => ({
-    key,
-    ...SUBSCRIPTION_TIERS[key],
-    icon: tierIcons[key],
-    highlighted: key === "featured",
-  }));
+  const faqs = [
+    { q: "Is there a minimum term?", a: `No. Local and Spotlight have no minimum term — cancel any time and your plan runs to the end of the period you've paid for. (The Site + Spotlight bundle is different: it has a ${SITE_SPOTLIGHT_BUNDLE.minimumTermLabel} because it includes a website build.)` },
+    { q: "What is the Founding Member rate?", a: `The first ${FOUNDING_LIMIT} businesses to subscribe — or everyone who joins before ${deadlineLabel}, whichever comes first — get Local at ${formatGBP(PLANS.local.foundingPrice!.month)}/month and Spotlight at ${formatGBP(PLANS.spotlight.foundingPrice!.month)}/month. Your rate is locked in for as long as you stay subscribed.` },
+    { q: "How does placement work?", a: `In each category, up to ${SPOTLIGHT_PER_CATEGORY} Spotlight businesses appear first. If more than ${SPOTLIGHT_PER_CATEGORY} businesses in a category are on Spotlight, the top spots rotate fairly each day. Local listings come next, then free listings. Listings are never ranked on anything we can't show you.` },
+    { q: "How do I cancel or change my plan?", a: STRIPE_CUSTOMER_PORTAL_LOGIN_URL ? "Use the 'Manage subscription' link below — enter the email you paid with and Stripe will email you a secure login link to cancel, switch plan or update your card." : `Email us at any time and we'll cancel or change it for you — no questions asked.` },
+    { q: "Do I need an account to pay?", a: "No. Choose a plan, pay securely with Stripe, and we'll link it to your listing. You can claim your listing at the same time." },
+    { q: "Is my free listing really free?", a: "Yes. Every independent can have a free, claimable listing with contact details, a map, a logo or photo and your Google rating." },
+  ];
 
   return (
     <Layout>
-      {/* Logo Banner with Background */}
-      <LogoBanner />
+      <SEOHead
+        title={`For businesses — get found in ${town.name} | Discover Local`}
+        description={`List your ${town.name} business free, or upgrade to Local or Spotlight for more photos, reviews and top placement. No minimum term.`}
+      />
 
-      {/* Hero Section */}
-      <section className="relative py-20 bg-gradient-to-b from-primary/10 to-background overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,hsl(var(--primary)/0.1),transparent_50%)]" />
-        <div className="container mx-auto px-4 relative z-10">
-          <div className="max-w-3xl mx-auto text-center">
-            <span className="inline-block px-4 py-1.5 rounded-full bg-primary/20 text-primary text-sm font-medium mb-6">
-              For Local Businesses
-            </span>
-            <h1 className="text-4xl md:text-5xl font-display font-bold text-foreground mb-6">
-              Grow Your Business in {town.name}
-            </h1>
-            <p className="text-xl text-muted-foreground mb-8">
-              Whether you need more visibility in our local directory or a professional website — we've got you covered.
+      <section className="bg-gradient-to-b from-secondary to-background">
+        <div className="container py-14 md:py-24 text-center max-w-3xl">
+          <p className="eyebrow mb-4">For local businesses</p>
+          <h1 className="text-4xl md:text-6xl text-balance">Get found by people who want to spend locally</h1>
+          <p className="mt-5 text-lg text-muted-foreground">A free listing for every independent in {town.name}. Upgrade when you want more — {NO_MINIMUM_TERM.toLowerCase()}.</p>
+          {businessName && (
+            <p className="mt-6 inline-flex items-center gap-2 rounded-full bg-accent px-4 py-2 text-sm text-foreground">
+              <Store className="h-4 w-4 text-primary" /> Upgrading <strong className="font-semibold">{businessName}</strong>
             </p>
-          </div>
+          )}
+          <ul className="mt-10 grid grid-cols-2 gap-3 text-left md:grid-cols-4">
+            {[
+              { icon: MapPin, title: "Independent & local", text: `Made in and for ${town.name}` },
+              { icon: Store, title: count ? `${count} real listings` : "Real listings", text: `Genuine ${town.name} businesses` },
+              { icon: ShieldCheck, title: "Secure payments", text: "Processed by Stripe" },
+              { icon: CalendarX, title: "Cancel any time", text: "No minimum term on plans" },
+            ].map((t) => (
+              <li key={t.title} className="rounded-2xl border border-border/70 bg-card p-4">
+                <t.icon className="h-5 w-5 text-primary mb-2" />
+                <p className="font-semibold text-sm text-foreground">{t.title}</p>
+                <p className="text-xs text-muted-foreground">{t.text}</p>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
-      {/* Tabs Section */}
-      <section className="py-12 bg-background">
-        <div className="container mx-auto px-4">
-          <Tabs defaultValue="directory" className="w-full">
-            <TabsList className="grid w-full max-w-md mx-auto grid-cols-2 mb-12 h-14">
-              <TabsTrigger value="directory" className="text-base gap-2 h-12">
-                <Store className="w-5 h-5" />
-                Directory Listing
-              </TabsTrigger>
-              <TabsTrigger value="website" className="text-base gap-2 h-12">
-                <Code className="w-5 h-5" />
-                Website Building
-              </TabsTrigger>
+      <section className="section-padding pt-6">
+        <div className="container">
+          <Tabs defaultValue="listings">
+            <TabsList className="mx-auto mb-10 flex w-full max-w-md rounded-full h-12 p-1">
+              <TabsTrigger value="listings" className="flex-1 rounded-full h-10">Listings</TabsTrigger>
+              <TabsTrigger value="website" className="flex-1 rounded-full h-10">Website builds</TabsTrigger>
             </TabsList>
 
-            {/* Directory Listing Tab */}
-            <TabsContent value="directory" className="space-y-0">
-              {/* Current Subscription Status */}
-              {user && currentTier !== "free" && (
-                <div className="py-6 bg-primary/5 border-y border-primary/20 -mx-4 px-4 mb-12">
-                  <div className="text-center">
-                    <div className="flex items-center justify-center gap-4 flex-wrap">
-                      <Badge variant="outline" className="text-primary border-primary px-4 py-2 text-base">
-                        Current Plan: {SUBSCRIPTION_TIERS[currentTier].name}
-                      </Badge>
-                      <Button
-                        variant="outline"
-                        onClick={handleManageSubscription}
-                        disabled={loading === "manage"}
-                      >
-                        {loading === "manage" ? (
-                          <>
-                            <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                            Loading...
-                          </>
-                        ) : (
-                          "Manage Subscription"
-                        )}
-                      </Button>
-                    </div>
-                  </div>
+            <TabsContent value="listings">
+              {founding && (
+                <div className="mx-auto mb-8 max-w-3xl rounded-2xl border border-gold/40 bg-accent/60 px-5 py-4 text-center">
+                  <p className="font-display text-lg text-foreground">
+                    <Sparkles className="inline h-4 w-4 mr-1.5 text-gold" />
+                    Founding Member rate — {placesLeft} of {FOUNDING_LIMIT} founding places left
+                  </p>
+                  <p className="text-sm text-muted-foreground">Until {deadlineLabel} or until all {FOUNDING_LIMIT} places go. Locked in while you stay subscribed.</p>
                 </div>
               )}
 
-              {/* Founder Pricing Header */}
-              <div className="py-8 bg-gradient-to-r from-primary/5 via-primary/10 to-primary/5 border-b border-primary/20 -mx-4 px-4 mb-12 rounded-lg">
-                <div className="text-center">
-                  <Badge variant="outline" className="border-primary text-primary px-4 py-1.5 text-base font-semibold mb-4">
-                    ⚡ Founder Pricing – Limited Time
-                  </Badge>
-                  <p className="text-muted-foreground max-w-xl mx-auto mb-4">
-                    Be an early adopter and lock in these discounted rates for 6 months. 
-                    After launch, prices will increase — but your rate stays the same.
-                  </p>
-                  <Collapsible>
-                    <CollapsibleTrigger className="inline-flex items-center gap-1 text-sm text-primary hover:underline">
-                      Learn more about Founder Pricing
-                      <ChevronDown className="w-4 h-4" />
-                    </CollapsibleTrigger>
-                    <CollapsibleContent className="mt-4 text-left max-w-xl mx-auto">
-                      <div className="bg-card border border-border rounded-lg p-4 text-sm text-muted-foreground space-y-2">
-                        <p><strong className="text-foreground">How it works:</strong> Sign up during our launch period and your monthly rate is guaranteed for 6 months from your subscription start date.</p>
-                        <p><strong className="text-foreground">After 6 months:</strong> Your plan will continue at the then-current rate, which you can cancel anytime before renewal.</p>
-                        <p><strong className="text-foreground">No lock-in:</strong> Cancel anytime. Your benefits continue until the end of your billing period.</p>
-                      </div>
-                    </CollapsibleContent>
-                  </Collapsible>
+              <div className="mb-8 flex justify-center">
+                <div role="radiogroup" aria-label="Billing period" className="inline-flex rounded-full border border-border bg-card p-1">
+                  {(["month", "year"] as const).map((iv) => (
+                    <button
+                      key={iv}
+                      role="radio"
+                      aria-checked={interval === iv}
+                      onClick={() => setInterval(iv)}
+                      className={cn("rounded-full px-5 h-10 text-sm font-medium transition-colors", interval === iv ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}
+                    >
+                      {iv === "month" ? "Monthly" : <>Yearly <span className={cn("ml-1 text-xs", interval === iv ? "text-primary-foreground/85" : "text-gold")}>2 months free</span></>}
+                    </button>
+                  ))}
                 </div>
               </div>
 
-              {/* Pricing Cards */}
-              <div className="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto mb-16">
-                {tiers.map((tier) => {
-                  const Icon = tier.icon;
-                  const isCurrentPlan = currentTier === tier.key;
+              <div className="grid gap-6 md:grid-cols-3 max-w-6xl mx-auto">
+                <PlanCard plan="free" />
+                <PlanCard plan="local" />
+                <PlanCard plan="spotlight" />
+              </div>
 
-                  return (
-                    <Card
-                      key={tier.key}
-                      className={`relative flex flex-col transition-all duration-300 hover:scale-105 ${
-                        tier.highlighted
-                          ? "border-primary shadow-lg shadow-primary/20 scale-105"
-                          : "border-border"
-                      } ${isCurrentPlan ? "ring-2 ring-primary" : ""}`}
-                    >
-                      {tier.highlighted && (
-                        <div className="absolute -top-4 left-1/2 -translate-x-1/2 px-4 py-1 bg-primary text-primary-foreground text-sm font-medium rounded-full">
-                          Most Popular
-                        </div>
-                      )}
-                      {isCurrentPlan && (
-                        <div className="absolute top-2 right-2 px-2 py-1 bg-primary/20 text-primary text-xs font-medium rounded">
-                          Your Plan
-                        </div>
-                      )}
-                      <CardHeader className="text-center pb-4">
-                        <div className={`w-12 h-12 mx-auto rounded-xl flex items-center justify-center mb-4 ${
-                          tier.highlighted ? "bg-primary text-primary-foreground" : "bg-primary/10 text-primary"
-                        }`}>
-                          <Icon className="w-6 h-6" />
-                        </div>
-                        <CardTitle className="text-2xl">{tier.name}</CardTitle>
-                        <CardDescription>
-                          {tier.key === "free"
-                            ? "Get your business discovered"
-                            : tier.key === "featured"
-                            ? "Stand out in your category"
-                            : "Maximum visibility & AI tools"}
-                        </CardDescription>
-                        <div className="mt-4">
-                          <span className="text-4xl font-bold text-foreground">£{tier.price}</span>
-                          {tier.price > 0 && (
-                            <span className="text-muted-foreground">/month</span>
-                          )}
-                          {tier.price === 0 && (
-                            <span className="text-muted-foreground">/forever</span>
-                          )}
-                        </div>
-                      </CardHeader>
-                      <CardContent className="flex-1">
-                        <ul className="space-y-3">
-                          {tier.features.map((feature) => (
-                            <li key={feature} className="flex items-start gap-3">
-                              <Check className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-                              <span className="text-muted-foreground">{feature}</span>
-                            </li>
+              {/* Comparison */}
+              <div className="mx-auto mt-16 max-w-4xl">
+                <h2 className="text-3xl text-center mb-6">Compare plans</h2>
+                <div className="overflow-x-auto rounded-2xl border border-border/70 bg-card">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-border">
+                        <th className="p-4 text-left font-medium text-muted-foreground">Feature</th>
+                        {(["free", "local", "spotlight"] as const).map((p) => (
+                          <th key={p} className="p-4 text-center font-display text-base text-foreground">{PLANS[p].name}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {COMPARISON.map((row) => (
+                        <tr key={row.label} className="border-b border-border/60 last:border-0">
+                          <td className="p-4 text-foreground/85">{row.label}</td>
+                          {(["free", "local", "spotlight"] as const).map((p) => (
+                            <td key={p} className="p-4 text-center">
+                              {row[p] ? <Check className="mx-auto h-4 w-4 text-primary" aria-label="Included" /> : <Minus className="mx-auto h-4 w-4 text-muted-foreground/50" aria-label="Not included" />}
+                            </td>
                           ))}
-                        </ul>
-                      </CardContent>
-                      <CardFooter>
-                        {tier.key === "free" ? (
-                          <Link to={`/${townSlug}/add-listing`} className="w-full">
-                            <Button variant="outline" className="w-full">
-                              {isCurrentPlan ? "Current Plan" : "Get Started Free"}
-                              <ArrowRight className="w-4 h-4 ml-2" />
-                            </Button>
-                          </Link>
-                        ) : isCurrentPlan ? (
-                          <Button variant="outline" className="w-full" disabled>
-                            Current Plan
-                          </Button>
-                        ) : (
-                          <Button
-                            variant={tier.highlighted ? "default" : "outline"}
-                            className="w-full"
-                            onClick={() => handleSubscribe(tier.key)}
-                            disabled={loading === tier.key || checkingSubscription}
-                          >
-                            {loading === tier.key ? (
-                              <>
-                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                Loading...
-                              </>
-                            ) : (
-                              <>
-                                Subscribe to {tier.name}
-                                <ArrowRight className="w-4 h-4 ml-2" />
-                              </>
-                            )}
-                          </Button>
-                        )}
-                      </CardFooter>
-                    </Card>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </TabsContent>
+
+            <TabsContent value="website">
+              <div className="text-center max-w-2xl mx-auto mb-10">
+                <Globe className="mx-auto h-8 w-8 text-primary mb-3" />
+                <h2 className="text-3xl md:text-4xl">Beautiful websites for small businesses</h2>
+                <p className="mt-3 text-muted-foreground">One-off price, built for you. Mobile-friendly and set up for Google.</p>
+              </div>
+              <div className="grid gap-6 md:grid-cols-3 max-w-6xl mx-auto">
+                {WEBSITE_PACKAGES.map((pkg) => {
+                  const purchasable = isPurchasable(pkg.key);
+                  return (
+                    <div key={pkg.key} className="flex flex-col rounded-3xl border border-border/70 bg-card p-6 md:p-8 shadow-sm">
+                      <p className="eyebrow mb-2">{pkg.name}</p>
+                      <p className="text-sm text-muted-foreground">{pkg.tagline}</p>
+                      <p className="mt-5"><span className="font-display text-5xl font-semibold">{formatGBP(pkg.price)}</span> <span className="text-muted-foreground">one-off</span></p>
+                      <ul className="mt-6 space-y-3 flex-1">
+                        {pkg.features.map((f) => (
+                          <li key={f} className="flex gap-3 text-sm text-foreground/85"><Check className="h-4 w-4 mt-0.5 shrink-0 text-primary" /> {f}</li>
+                        ))}
+                      </ul>
+                      <Button className="mt-8 w-full rounded-full h-12" variant={purchasable ? "default" : "outline"} disabled={loading === pkg.key}
+                        onClick={() => buy(pkg.key, "month", `${pkg.name} website`, true)}>
+                        {loading === pkg.key && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        {purchasable ? `Buy ${pkg.name}` : "Register interest"}
+                      </Button>
+                    </div>
                   );
                 })}
               </div>
 
-              {/* Not logged in notice */}
-              {!user && (
-                <div className="py-8 bg-muted/50 rounded-lg mb-12">
-                  <div className="text-center">
-                    <p className="text-muted-foreground">
-                      Please{" "}
-                      <Link to="/admin" className="text-primary underline hover:no-underline">
-                        login or create an account
-                      </Link>{" "}
-                      to subscribe to a premium plan.
-                    </p>
-                  </div>
+              <div className="mx-auto mt-10 max-w-6xl rounded-3xl bg-primary p-6 md:p-10 text-primary-foreground md:flex md:items-center md:justify-between md:gap-10">
+                <div className="max-w-xl">
+                  <p className="eyebrow mb-2 text-primary-foreground/75">Bundle</p>
+                  <h3 className="text-3xl text-primary-foreground">{SITE_SPOTLIGHT_BUNDLE.name}</h3>
+                  <p className="mt-2 text-primary-foreground/85">{SITE_SPOTLIGHT_BUNDLE.tagline}.</p>
+                  <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+                    {SITE_SPOTLIGHT_BUNDLE.features.map((f) => (
+                      <li key={f} className="flex gap-2 text-sm"><Check className="h-4 w-4 mt-0.5 shrink-0" /> {f}</li>
+                    ))}
+                  </ul>
                 </div>
-              )}
-
-              {/* Benefits Section */}
-              <div className="py-16 bg-muted/30 -mx-4 px-4 rounded-lg mb-12">
-                <div className="max-w-3xl mx-auto text-center mb-12">
-                  <h2 className="text-3xl font-display font-bold text-foreground mb-4">
-                    Why Advertise With Us?
-                  </h2>
-                  <p className="text-muted-foreground">
-                    A simple way to be found by people in {town.name} who want to spend locally
-                  </p>
-                </div>
-                <div className="grid md:grid-cols-3 gap-8 max-w-4xl mx-auto">
-                  <div className="text-center">
-                    <div className="text-4xl font-bold text-primary mb-2">{businessCount}</div>
-                    <p className="text-muted-foreground">Businesses in {town.name}</p>
-                  </div>
-                  <div className="text-center">
-                    <div className="text-4xl font-bold text-primary mb-2">24/7</div>
-                    <p className="text-muted-foreground">Always visible online</p>
-                  </div>
-                  <div className="text-center">
-                    <div className="text-4xl font-bold text-primary mb-2">Free</div>
-                    <p className="text-muted-foreground">Basic listing included</p>
-                  </div>
-                </div>
-              </div>
-
-              {/* FAQ Section */}
-              <div className="py-16 bg-card -mx-4 px-4 rounded-lg">
-                <div className="max-w-3xl mx-auto">
-                  <h2 className="font-display text-3xl font-bold text-foreground text-center mb-12">
-                    Frequently Asked Questions
-                  </h2>
-                  <div className="space-y-6">
-                    <div>
-                      <h3 className="font-semibold text-foreground mb-2">
-                        How do I upgrade my listing?
-                      </h3>
-                      <p className="text-muted-foreground">
-                        Simply select your preferred plan above and complete the checkout process.
-                        Your listing will be upgraded within 24 hours.
-                      </p>
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-foreground mb-2">
-                        Can I cancel anytime?
-                      </h3>
-                      <p className="text-muted-foreground">
-                        Yes! You can cancel your subscription at any time through the subscription
-                        management portal. Your benefits will continue until the end of your
-                        billing period.
-                      </p>
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-foreground mb-2">
-                        What payment methods do you accept?
-                      </h3>
-                      <p className="text-muted-foreground">
-                        We accept all major credit and debit cards through our secure payment
-                        provider, Stripe.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </TabsContent>
-
-            {/* Website Building Tab */}
-            <TabsContent value="website" className="space-y-0">
-              {/* Website Building Hero */}
-              <div className="text-center mb-12">
-                <Badge variant="outline" className="border-primary text-primary px-4 py-1.5 text-base font-semibold mb-6">
-                  <Globe className="w-4 h-4 mr-2 inline" />
-                  Professional Website Building
-                </Badge>
-                <h2 className="text-3xl md:text-4xl font-display font-bold text-foreground mb-6">
-                  Beautiful Websites for Small Businesses
-                </h2>
-                <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-                  We build stunning, modern websites that help your business stand out online. 
-                  From simple landing pages to full e-commerce stores — we've got you covered.
-                </p>
-              </div>
-
-              {/* Features Grid */}
-              <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-5xl mx-auto mb-16">
-                <Card className="text-center p-6 border-primary/20 hover:border-primary/40 transition-all duration-300 hover:scale-105">
-                  <Palette className="w-12 h-12 text-primary mx-auto mb-4" />
-                  <h3 className="font-semibold text-foreground mb-2">Custom Design</h3>
-                  <p className="text-sm text-muted-foreground">Unique designs tailored to your brand identity and business goals</p>
-                </Card>
-                <Card className="text-center p-6 border-primary/20 hover:border-primary/40 transition-all duration-300 hover:scale-105">
-                  <Smartphone className="w-12 h-12 text-primary mx-auto mb-4" />
-                  <h3 className="font-semibold text-foreground mb-2">Mobile Friendly</h3>
-                  <p className="text-sm text-muted-foreground">Looks and works perfectly on all devices and screen sizes</p>
-                </Card>
-                <Card className="text-center p-6 border-primary/20 hover:border-primary/40 transition-all duration-300 hover:scale-105">
-                  <Search className="w-12 h-12 text-primary mx-auto mb-4" />
-                  <h3 className="font-semibold text-foreground mb-2">SEO Optimised</h3>
-                  <p className="text-sm text-muted-foreground">Built to rank well on Google and drive organic traffic</p>
-                </Card>
-                <Card className="text-center p-6 border-primary/20 hover:border-primary/40 transition-all duration-300 hover:scale-105">
-                  <Rocket className="w-12 h-12 text-primary mx-auto mb-4" />
-                  <h3 className="font-semibold text-foreground mb-2">Fast & Secure</h3>
-                  <p className="text-sm text-muted-foreground">Lightning fast loading with SSL security included</p>
-                </Card>
-              </div>
-
-              {/* Pricing Cards */}
-              <div className="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto mb-16">
-                <Card className="flex flex-col border-border hover:border-primary/40 transition-all duration-300">
-                  <CardHeader className="text-center pb-4">
-                    <div className="w-12 h-12 mx-auto rounded-xl bg-primary/10 text-primary flex items-center justify-center mb-4">
-                      <Globe className="w-6 h-6" />
-                    </div>
-                    <CardTitle className="text-2xl">Starter</CardTitle>
-                    <CardDescription>Perfect for getting online</CardDescription>
-                    <div className="mt-4">
-                      <span className="text-4xl font-bold text-foreground">£299</span>
-                      <span className="text-muted-foreground">/one-time</span>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="flex-1">
-                    <ul className="space-y-3">
-                      <li className="flex items-start gap-3">
-                        <Check className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-                        <span className="text-muted-foreground">Single page website</span>
-                      </li>
-                      <li className="flex items-start gap-3">
-                        <Check className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-                        <span className="text-muted-foreground">Mobile responsive design</span>
-                      </li>
-                      <li className="flex items-start gap-3">
-                        <Check className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-                        <span className="text-muted-foreground">Contact form included</span>
-                      </li>
-                      <li className="flex items-start gap-3">
-                        <Check className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-                        <span className="text-muted-foreground">Basic SEO setup</span>
-                      </li>
-                      <li className="flex items-start gap-3">
-                        <Check className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-                        <span className="text-muted-foreground">1 year hosting included</span>
-                      </li>
-                    </ul>
-                  </CardContent>
-                  <CardFooter>
-                    <Link to={`/${townSlug}/contact`} className="w-full">
-                      <Button variant="outline" className="w-full">
-                        Get Started
-                        <ArrowRight className="w-4 h-4 ml-2" />
-                      </Button>
-                    </Link>
-                  </CardFooter>
-                </Card>
-
-                <Card className="flex flex-col border-primary shadow-lg shadow-primary/20 scale-105 relative">
-                  <div className="absolute -top-4 left-1/2 -translate-x-1/2 px-4 py-1 bg-primary text-primary-foreground text-sm font-medium rounded-full">
-                    Most Popular
-                  </div>
-                  <CardHeader className="text-center pb-4">
-                    <div className="w-12 h-12 mx-auto rounded-xl bg-primary text-primary-foreground flex items-center justify-center mb-4">
-                      <Zap className="w-6 h-6" />
-                    </div>
-                    <CardTitle className="text-2xl">Professional</CardTitle>
-                    <CardDescription>Full business website</CardDescription>
-                    <div className="mt-4">
-                      <span className="text-4xl font-bold text-foreground">£599</span>
-                      <span className="text-muted-foreground">/one-time</span>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="flex-1">
-                    <ul className="space-y-3">
-                      <li className="flex items-start gap-3">
-                        <Check className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-                        <span className="text-muted-foreground">Up to 5 pages</span>
-                      </li>
-                      <li className="flex items-start gap-3">
-                        <Check className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-                        <span className="text-muted-foreground">Custom brand design</span>
-                      </li>
-                      <li className="flex items-start gap-3">
-                        <Check className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-                        <span className="text-muted-foreground">Google Maps integration</span>
-                      </li>
-                      <li className="flex items-start gap-3">
-                        <Check className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-                        <span className="text-muted-foreground">Social media links</span>
-                      </li>
-                      <li className="flex items-start gap-3">
-                        <Check className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-                        <span className="text-muted-foreground">Advanced SEO setup</span>
-                      </li>
-                      <li className="flex items-start gap-3">
-                        <Check className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-                        <span className="text-muted-foreground">1 year hosting + domain</span>
-                      </li>
-                    </ul>
-                  </CardContent>
-                  <CardFooter>
-                    <Link to={`/${townSlug}/contact`} className="w-full">
-                      <Button className="w-full">
-                        Get Started
-                        <ArrowRight className="w-4 h-4 ml-2" />
-                      </Button>
-                    </Link>
-                  </CardFooter>
-                </Card>
-
-                <Card className="flex flex-col border-border hover:border-primary/40 transition-all duration-300">
-                  <CardHeader className="text-center pb-4">
-                    <div className="w-12 h-12 mx-auto rounded-xl bg-primary/10 text-primary flex items-center justify-center mb-4">
-                      <Crown className="w-6 h-6" />
-                    </div>
-                    <CardTitle className="text-2xl">E-Commerce</CardTitle>
-                    <CardDescription>Sell products online</CardDescription>
-                    <div className="mt-4">
-                      <span className="text-4xl font-bold text-foreground">£999</span>
-                      <span className="text-muted-foreground">/one-time</span>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="flex-1">
-                    <ul className="space-y-3">
-                      <li className="flex items-start gap-3">
-                        <Check className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-                        <span className="text-muted-foreground">Full online store</span>
-                      </li>
-                      <li className="flex items-start gap-3">
-                        <Check className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-                        <span className="text-muted-foreground">Product management</span>
-                      </li>
-                      <li className="flex items-start gap-3">
-                        <Check className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-                        <span className="text-muted-foreground">Secure payment gateway</span>
-                      </li>
-                      <li className="flex items-start gap-3">
-                        <Check className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-                        <span className="text-muted-foreground">Inventory tracking</span>
-                      </li>
-                      <li className="flex items-start gap-3">
-                        <Check className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-                        <span className="text-muted-foreground">Order management</span>
-                      </li>
-                      <li className="flex items-start gap-3">
-                        <Check className="w-5 h-5 text-primary shrink-0 mt-0.5" />
-                        <span className="text-muted-foreground">1 year hosting + domain</span>
-                      </li>
-                    </ul>
-                  </CardContent>
-                  <CardFooter>
-                    <Link to={`/${townSlug}/contact`} className="w-full">
-                      <Button variant="outline" className="w-full">
-                        Get Started
-                        <ArrowRight className="w-4 h-4 ml-2" />
-                      </Button>
-                    </Link>
-                  </CardFooter>
-                </Card>
-              </div>
-
-              {/* Portfolio CTA */}
-              <div className="max-w-2xl mx-auto mb-16">
-                <Card className="border-primary/30 bg-card/50 backdrop-blur">
-                  <CardContent className="p-8 text-center">
-                    <h3 className="text-2xl font-display font-bold text-foreground mb-4">
-                      See Our Previous Work
-                    </h3>
-                    <p className="text-muted-foreground mb-6">
-                      Check out websites we've built for other local businesses in {town.name} and surrounding areas.
-                    </p>
-                    <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                      <Link to={`/${townSlug}/portfolio`}>
-                        <Button size="lg" className="w-full sm:w-auto">
-                          View Portfolio
-                          <ArrowRight className="w-4 h-4 ml-2" />
-                        </Button>
-                      </Link>
-                      <Link to={`/${townSlug}/contact`}>
-                        <Button variant="outline" size="lg" className="w-full sm:w-auto">
-                          Get a Free Quote
-                        </Button>
-                      </Link>
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
-
-              {/* Website FAQ */}
-              <div className="py-16 bg-card -mx-4 px-4 rounded-lg">
-                <div className="max-w-3xl mx-auto">
-                  <h2 className="font-display text-3xl font-bold text-foreground text-center mb-12">
-                    Frequently Asked Questions
-                  </h2>
-                  <div className="space-y-6">
-                    <div>
-                      <h3 className="font-semibold text-foreground mb-2">
-                        How long does it take to build a website?
-                      </h3>
-                      <p className="text-muted-foreground">
-                        Starter websites typically take 1-2 weeks. Professional sites take 2-3 weeks, 
-                        and e-commerce stores take 3-4 weeks depending on complexity.
-                      </p>
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-foreground mb-2">
-                        What's included in the hosting?
-                      </h3>
-                      <p className="text-muted-foreground">
-                        All packages include 1 year of hosting, SSL certificate, and email setup. 
-                        After the first year, hosting is £10/month.
-                      </p>
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-foreground mb-2">
-                        Can I update the website myself?
-                      </h3>
-                      <p className="text-muted-foreground">
-                        Yes! We build websites with easy-to-use content management systems so you can 
-                        update text, images, and products yourself. We also offer training.
-                      </p>
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-foreground mb-2">
-                        Do you offer ongoing support?
-                      </h3>
-                      <p className="text-muted-foreground">
-                        Absolutely. We offer maintenance packages starting at £30/month that include 
-                        updates, backups, security monitoring, and priority support.
-                      </p>
-                    </div>
-                  </div>
+                <div className="mt-6 md:mt-0 md:text-right shrink-0">
+                  <p><span className="font-display text-4xl font-semibold">{formatGBP(SITE_SPOTLIGHT_BUNDLE.monthly)}</span>/month</p>
+                  <p className="text-sm text-primary-foreground/85">+ {formatGBP(SITE_SPOTLIGHT_BUNDLE.setupFee)} setup</p>
+                  <p className="mt-1 text-sm font-semibold">{SITE_SPOTLIGHT_BUNDLE.minimumTermLabel}</p>
+                  <Button variant="secondary" className="mt-4 rounded-full h-12 px-6" disabled={loading === SITE_SPOTLIGHT_BUNDLE.key}
+                    onClick={() => buy(SITE_SPOTLIGHT_BUNDLE.key, "month", SITE_SPOTLIGHT_BUNDLE.name)}>
+                    {loading === SITE_SPOTLIGHT_BUNDLE.key && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    {isPurchasable(SITE_SPOTLIGHT_BUNDLE.key) ? "Get the bundle" : "Register interest"}
+                  </Button>
                 </div>
               </div>
             </TabsContent>
           </Tabs>
-        </div>
-      </section>
 
-      {/* CTA Section */}
-      <section className="py-16 bg-background border-t border-primary/20">
-        <div className="container mx-auto px-4">
-          <div className="max-w-2xl mx-auto text-center">
-            <h2 className="text-3xl font-display font-bold text-foreground mb-4">
-              Ready to Get Started?
-            </h2>
-            <p className="text-muted-foreground mb-8">
-              Contact us today to discuss which option is right for your business
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Link to={`/${townSlug}/add-listing`}>
-                <Button size="lg">
-                  Add Your Business
-                  <ArrowRight className="w-4 h-4 ml-2" />
+          {/* FAQ */}
+          <div className="mx-auto mt-20 max-w-3xl">
+            <h2 className="text-3xl text-center mb-6">Questions</h2>
+            <Accordion type="single" collapsible className="rounded-2xl border border-border/70 bg-card px-5">
+              {faqs.map((f) => (
+                <AccordionItem key={f.q} value={f.q}>
+                  <AccordionTrigger className="text-left font-display text-lg">{f.q}</AccordionTrigger>
+                  <AccordionContent className="text-muted-foreground leading-relaxed">{f.a}</AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
+            {STRIPE_CUSTOMER_PORTAL_LOGIN_URL && (
+              <p className="mt-6 text-center">
+                <Button asChild variant="outline" className="rounded-full">
+                  <a href={STRIPE_CUSTOMER_PORTAL_LOGIN_URL} target="_blank" rel="noopener noreferrer">Manage subscription</a>
                 </Button>
-              </Link>
-              <Link to={`/${townSlug}/contact`}>
-                <Button size="lg" variant="outline">
-                  Contact Us
-                </Button>
-              </Link>
-            </div>
+              </p>
+            )}
           </div>
         </div>
       </section>
+
+      {interest && (
+        <RegisterInterestDialog
+          open={!!interest}
+          onOpenChange={(o) => !o && setInterest(null)}
+          label={interest.label}
+          tier={interest.tier}
+          interval={interest.interval}
+          town={townSlug}
+          businessId={businessId}
+          businessName={businessName}
+        />
+      )}
     </Layout>
   );
 };

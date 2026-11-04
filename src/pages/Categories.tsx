@@ -8,6 +8,7 @@ import LogoBanner from "@/components/LogoBanner";
 import { CATEGORIES } from "@/types/business";
 import { useTown } from "@/contexts/TownContext";
 import { useBusinesses } from "@/hooks/useBusinesses";
+import { rankSearchResults } from "@/lib/ranking";
 import granthamSkyline from "@/assets/grantham-skyline.jpg";
 
 const Categories = () => {
@@ -34,13 +35,13 @@ const Categories = () => {
     if (!searchQuery.trim()) return null;
 
     const query = searchQuery.toLowerCase();
-    return allBusinesses.filter(
+    return rankSearchResults(allBusinesses.filter(
       (business) =>
         business.name.toLowerCase().includes(query) ||
         business.description.toLowerCase().includes(query) ||
         business.category.toLowerCase().includes(query) ||
         business.address.toLowerCase().includes(query)
-    );
+    ));
   }, [allBusinesses, searchQuery]);
 
   return (

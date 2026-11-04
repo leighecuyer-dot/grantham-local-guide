@@ -39,6 +39,12 @@ interface DbBusiness {
   longitude?: number | null;
   gallery?: unknown;
   offers?: string | null;
+  plan?: string | null;
+  plan_interval?: string | null;
+  plan_status?: string | null;
+  is_founding_member?: boolean | null;
+  plan_current_period_end?: string | null;
+  plan_override?: boolean | null;
 }
 
 const mapDbToBusiness = (db: DbBusiness): Business => ({
@@ -77,7 +83,15 @@ const mapDbToBusiness = (db: DbBusiness): Business => ({
   longitude: db.longitude ?? undefined,
   gallery: Array.isArray(db.gallery) ? (db.gallery as unknown[]).filter((u): u is string => typeof u === "string") : undefined,
   offers: db.offers || undefined,
+  plan: (db.plan as Business["plan"]) || "free",
+  planInterval: (db.plan_interval as Business["planInterval"]) || undefined,
+  planStatus: db.plan_status || undefined,
+  isFoundingMember: !!db.is_founding_member,
+  planCurrentPeriodEnd: db.plan_current_period_end || undefined,
+  planOverride: !!db.plan_override,
 });
+
+export { mapDbToBusiness };
 
 export const useBusinesses = (town?: string) => {
   return useQuery({
@@ -100,7 +114,7 @@ export const useFeaturedBusinesses = (town?: string) => {
   return useQuery({
     queryKey: ["businesses", "featured", town],
     queryFn: async () => {
-      let query = supabase.from("businesses").select("*").eq("featured", true);
+      let query = supabase.from("businesses").select("*").eq("plan", "spotlight");
       if (town) {
         query = query.eq("town", town);
       }
@@ -149,7 +163,7 @@ export const useBusinessesByCategory = (category: Category, town?: string) => {
       if (town) {
         query = query.eq("town", town);
       }
-      const { data, error } = await query.order("featured", { ascending: false });
+      const { data, error } = await query.order("name");
       if (error) throw error;
       return (data as DbBusiness[]).map(mapDbToBusiness);
     },
@@ -348,5 +362,38 @@ export const useCategoryCounts = (town?: string) => {
       for (const row of data ?? []) counts[row.category] = (counts[row.category] ?? 0) + 1;
       return counts;
     },
+  });
+};
+
+/** Founding members so far (real DB count) — drives "X of 25 founding places left". */
+export const useFoundingCount = () =>
+  useQuery({
+    queryKey: ["founding-count"],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("founding_member_count");
+      if (error) throw error;
+      return (data as number) ?? 0;
+    },
+  });
+
+/** Admin: manual plan override for comps/testing. */
+export const useSetBusinessPlan = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, plan, isFoundingMember }: { id: string; plan: "free" | "local" | "spotlight"; isFoundingMember: boolean }) => {
+      const { error } = await supabase
+        .from("businesses")
+        .update({
+          plan,
+          plan_override: plan !== "free",
+          plan_status: plan === "free" ? null : "manual",
+          is_founding_member: isFoundingMember,
+          featured: plan === "spotlight",
+          ...(plan !== "free" ? { verified: true } : {}),
+        })
+        .eq("id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["businesses"] }),
   });
 };
