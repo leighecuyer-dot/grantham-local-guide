@@ -57,7 +57,7 @@ const AdminSubmissions = () => {
         let slug = slugify(s.business_name);
         const { data: clash } = await supabase.from("businesses").select("id").eq("slug", slug).maybeSingle();
         if (clash) slug = `${slug}-${Math.random().toString(36).slice(2, 6)}`;
-        const { error } = await supabase.from("businesses").insert({
+        const { data: created, error } = await supabase.from("businesses").insert({
           name: s.business_name,
           slug,
           category: category as never,
@@ -70,24 +70,27 @@ const AdminSubmissions = () => {
           instagram: s.instagram,
           facebook_url: s.facebook,
           image: "",
-          owner_name: s.contact_name,
-          owner_email: s.contact_email,
-          owner_phone: s.contact_phone,
-        });
+        }).select("id").single();
         if (error) throw error;
+        const { error: oErr } = await supabase.from("business_owners").upsert({
+          business_id: created.id, owner_name: s.contact_name, owner_email: s.contact_email, owner_phone: s.contact_phone,
+        });
+        if (oErr) throw oErr;
       } else {
         if (!s.business_id) throw new Error("Claim has no linked business");
         const { error } = await supabase
           .from("businesses")
           .update({
             verified: true,
-            owner_name: s.contact_name,
-            owner_email: s.contact_email,
-            owner_phone: s.contact_phone,
             claimed_at: new Date().toISOString(),
           })
           .eq("id", s.business_id);
         if (error) throw error;
+        const { error: oErr } = await supabase.from("business_owners").upsert({
+          business_id: s.business_id, owner_name: s.contact_name, owner_email: s.contact_email,
+          owner_phone: s.contact_phone, claimed_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+        });
+        if (oErr) throw oErr;
       }
       const { error } = await mark(s, "approved");
       if (error) throw error;
