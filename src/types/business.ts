@@ -79,6 +79,12 @@ export interface Business {
   longitude?: number;
   gallery?: string[];
   offers?: string;
+  plan?: "free" | "local" | "spotlight";
+  planInterval?: "month" | "year";
+  planStatus?: string;
+  isFoundingMember?: boolean;
+  planCurrentPeriodEnd?: string;
+  planOverride?: boolean;
 }
 
 export interface GoogleReview {
