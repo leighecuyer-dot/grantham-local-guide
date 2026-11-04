@@ -7,34 +7,9 @@ import { useFavorites } from "@/hooks/useFavorites";
 import { useTown } from "@/contexts/TownContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Business } from "@/types/business";
-import { Database } from "@/integrations/supabase/types";
+import { mapDbToBusiness } from "@/hooks/useBusinesses";
 import SEOHead from "@/components/SEOHead";
 
-type DbBusiness = Database["public"]["Tables"]["businesses"]["Row"];
-
-const mapDbToBusiness = (db: DbBusiness): Business => ({
-  id: db.id,
-  name: db.name,
-  slug: db.slug,
-  category: db.category,
-  description: db.description,
-  address: db.address,
-  phone: db.phone ?? undefined,
-  website: db.website ?? undefined,
-  instagram: db.instagram ?? undefined,
-  email: db.email ?? undefined,
-  image: db.image,
-  featured: db.featured,
-  tripadvisorRating: db.tripadvisor_rating ? Number(db.tripadvisor_rating) : undefined,
-  tripadvisorUrl: db.tripadvisor_url ?? undefined,
-  googleRating: db.google_rating ? Number(db.google_rating) : undefined,
-  googleReviewsUrl: db.google_reviews_url ?? undefined,
-  tags: (db.tags ?? []) as Business["tags"],
-  views: db.views,
-  town: db.town,
-  openingHours: db.opening_hours as Business["openingHours"],
-  verified: db.verified,
-});
 
 const Favorites = () => {
   const { favorites } = useFavorites();
