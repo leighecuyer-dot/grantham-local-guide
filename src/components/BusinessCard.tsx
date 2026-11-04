@@ -6,6 +6,8 @@ import FavoriteButton from "@/components/FavoriteButton";
 import VerifiedBadge from "@/components/VerifiedBadge";
 import BlurImage from "@/components/BlurImage";
 import { Skeleton } from "@/components/ui/skeleton";
+import { effectivePlan } from "@/lib/ranking";
+import { PLANS } from "@/lib/stripe-config";
 import { getBusinessImage, isPlaceholderImage } from "@/lib/categoryPlaceholders";
 
 interface BusinessCardProps {
@@ -28,11 +30,12 @@ const RatingPill = ({ label, rating, dotClass }: { label: string; rating: number
 const BusinessCard = ({ business }: BusinessCardProps) => {
   const { townSlug } = useTown();
   const usingPlaceholder = isPlaceholderImage(business.image);
+  const plan = effectivePlan(business);
 
   return (
     <Link
       to={`/${townSlug}/business/${business.slug}`}
-      className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.99]"
+      className={`group flex h-full flex-col overflow-hidden rounded-2xl border ${plan === "spotlight" ? "border-gold/60" : "border-border/70"} bg-card shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.99]`}
     >
       <div className="relative aspect-[4/3] overflow-hidden bg-muted">
         <BlurImage
@@ -49,9 +52,13 @@ const BusinessCard = ({ business }: BusinessCardProps) => {
         <div className="absolute top-3 right-3">
           <FavoriteButton businessId={business.id} />
         </div>
-        {business.featured && (
-          <span className="absolute top-3 left-3 rounded-full bg-gold px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-primary-foreground">
-            Featured
+        {plan !== "free" && (
+          <span
+            className={plan === "spotlight"
+              ? "absolute top-3 left-3 rounded-full bg-gold px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-primary-foreground shadow-sm"
+              : "absolute top-3 left-3 rounded-full bg-background/90 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-primary backdrop-blur-sm"}
+          >
+            {PLANS[plan].name}
           </span>
         )}
       </div>
