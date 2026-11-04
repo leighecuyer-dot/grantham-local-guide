@@ -22,6 +22,13 @@
       "when": 1793751845818,
       "tag": "0002_round4_plans_billing",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1793752802262,
+      "tag": "0003_move_owner_contacts_private",
+      "breakpoints": true
     }
   ]
 }
