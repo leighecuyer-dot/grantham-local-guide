@@ -20,6 +20,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { toast } from "sonner";
 import { useAuth, useIsAdmin } from "@/hooks/useAuth";
 import AdminPlanCell from "@/components/admin/AdminPlanCell";
+import AdminOwnerInfo from "@/components/admin/AdminOwnerInfo";
 import { supabase } from "@/integrations/supabase/client";
 import { useBusinesses, useCreateBusiness, useUpdateBusiness, useDeleteBusiness, CreateBusinessInput } from "@/hooks/useBusinesses";
 import { CATEGORIES, BUSINESS_TAGS, Category, BusinessTag } from "@/types/business";
@@ -755,7 +756,7 @@ const Admin = () => {
                               </div>
                             )}
                           </div>
-                          <span className="font-medium text-foreground">{business.name}</span>
+                          <div><span className="font-medium text-foreground">{business.name}</span><AdminOwnerInfo businessId={business.id} /></div>
                         </div>
                       </td>
                       <td className="px-4 py-3 text-muted-foreground">{business.category}</td>
