@@ -334,3 +334,19 @@ export const useBusinessCount = (town?: string) => {
     },
   });
 };
+
+/** Number of listings per category for a town (public site hides empty categories). */
+export const useCategoryCounts = (town?: string) => {
+  return useQuery({
+    queryKey: ["businesses", "category-counts", town],
+    queryFn: async () => {
+      let query = supabase.from("businesses").select("category");
+      if (town) query = query.eq("town", town);
+      const { data, error } = await query.limit(5000);
+      if (error) throw error;
+      const counts: Record<string, number> = {};
+      for (const row of data ?? []) counts[row.category] = (counts[row.category] ?? 0) + 1;
+      return counts;
+    },
+  });
+};

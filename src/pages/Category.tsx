@@ -147,6 +147,18 @@ const Category = () => {
       <section className="py-14 md:py-20">
         <div className="container">
           {filteredBusinesses.length === 0 ? (
+            !searchQuery && !showFeaturedOnly && ratingFilter === "all" && !isLoading ? (
+            <div className="mx-auto max-w-lg rounded-3xl border border-border/70 bg-card px-6 py-12 text-center">
+              <p className="eyebrow mb-3">Coming soon</p>
+              <h2 className="text-2xl md:text-3xl mb-3">{category} in {town.name}</h2>
+              <p className="text-muted-foreground mb-6">
+                We haven't listed any {category.toLowerCase()} here yet. Run one, or know a great one? List it here.
+              </p>
+              <Button asChild className="rounded-full h-11 px-6">
+                <Link to={`/${townSlug}/add-listing`}>List your business here</Link>
+              </Button>
+            </div>
+            ) : (
             <div className="text-center py-12">
               <p className="text-muted-foreground text-lg mb-6">
                 {searchQuery 
@@ -161,6 +173,7 @@ const Category = () => {
                 </Button>
               )}
             </div>
+            )
           ) : (
             <>
               <p className="text-sm text-muted-foreground mb-8 text-center">

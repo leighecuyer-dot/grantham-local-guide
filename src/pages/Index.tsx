@@ -8,14 +8,13 @@ import SearchBar from "@/components/SearchBar";
 import AdBanner from "@/components/AdBanner";
 import SEOHead from "@/components/SEOHead";
 import { CATEGORIES, Category, getCategorySlug } from "@/types/business";
-import { useFeaturedBusinesses, useLatestBusinesses, useTrendingBusinesses, useBusinessCount } from "@/hooks/useBusinesses";
+import { useFeaturedBusinesses, useLatestBusinesses, useTrendingBusinesses, useBusinessCount, useCategoryCounts } from "@/hooks/useBusinesses";
 import { useTown } from "@/contexts/TownContext";
 import { DEFAULT_HERO_IMAGE } from "@/config/site";
 import type { Business } from "@/types/business";
 
 const categoryIcons = makeCategoryIcons("w-5 h-5");
 
-const HERO_CHIPS: Category[] = ["Café", "Restaurant", "Pubs & Bars", "Hairdressers", "Beauty", "Trades"];
 
 const SectionHeader = ({ eyebrow, title, subtitle, link }: { eyebrow: string; title: string; subtitle?: string; link?: { to: string; label: string } }) => (
   <div className="mb-8 md:mb-12 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
@@ -50,6 +49,9 @@ const Index = () => {
   const { data: latest = [], isLoading: latestLoading } = useLatestBusinesses(townSlug, 6);
   const { data: trending = [], isLoading: trendingLoading } = useTrendingBusinesses(townSlug, 6);
   const { data: count } = useBusinessCount(townSlug);
+  const { data: catCounts } = useCategoryCounts(townSlug);
+  const liveCategories = CATEGORIES.filter((c) => (catCounts?.[c] ?? 0) > 0);
+  const heroChips = (liveCategories.length ? [...liveCategories].sort((a, b) => (catCounts![b] ?? 0) - (catCounts![a] ?? 0)) : []).slice(0, 6);
   const heroImage = town.heroImage ?? DEFAULT_HERO_IMAGE;
 
   return (
@@ -81,7 +83,7 @@ const Index = () => {
               <SearchBar placeholder="Search businesses or categories…" showButton />
             </div>
             <div className="mt-5 -mx-5 px-5 flex gap-2 overflow-x-auto scrollbar-none md:mx-0 md:px-0 md:flex-wrap">
-              {HERO_CHIPS.map((c) => (
+              {heroChips.map((c) => (
                 <Link
                   key={c}
                   to={`/${townSlug}/category/${getCategorySlug(c)}`}
@@ -121,7 +123,7 @@ const Index = () => {
         <div className="container">
           <SectionHeader eyebrow="Browse" title="Explore by category" subtitle={`Find exactly what you need in ${town.name}.`} />
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5 md:gap-4">
-            {CATEGORIES.map((category) => (
+            {liveCategories.map((category) => (
               <Link
                 key={category}
                 to={`/${townSlug}/category/${getCategorySlug(category)}`}
