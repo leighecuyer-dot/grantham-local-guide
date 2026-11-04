@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import type { Business, Category, BusinessTag, OpeningHours } from "@/types/business";
+import type { Business, Category, BusinessTag, OpeningHours, GoogleReview } from "@/types/business";
 
 interface DbBusiness {
   id: string;
@@ -26,6 +26,19 @@ interface DbBusiness {
   updated_at: string;
   opening_hours: OpeningHours | null;
   verified: boolean;
+  google_place_id?: string | null;
+  google_maps_url?: string | null;
+  review_count?: number | null;
+  google_reviews?: unknown;
+  google_photo_url?: string | null;
+  google_last_synced_at?: string | null;
+  logo_url?: string | null;
+  facebook_url?: string | null;
+  tiktok_url?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  gallery?: unknown;
+  offers?: string | null;
 }
 
 const mapDbToBusiness = (db: DbBusiness): Business => ({
@@ -50,6 +63,20 @@ const mapDbToBusiness = (db: DbBusiness): Business => ({
   createdAt: db.created_at.split('T')[0],
   openingHours: db.opening_hours || undefined,
   verified: db.verified,
+  town: db.town,
+  googlePlaceId: db.google_place_id || undefined,
+  googleMapsUrl: db.google_maps_url || undefined,
+  reviewCount: db.review_count ?? undefined,
+  googleReviews: Array.isArray(db.google_reviews) ? (db.google_reviews as GoogleReview[]) : undefined,
+  googlePhotoUrl: db.google_photo_url || undefined,
+  googleLastSyncedAt: db.google_last_synced_at || undefined,
+  logoUrl: db.logo_url || undefined,
+  facebookUrl: db.facebook_url || undefined,
+  tiktokUrl: db.tiktok_url || undefined,
+  latitude: db.latitude ?? undefined,
+  longitude: db.longitude ?? undefined,
+  gallery: Array.isArray(db.gallery) ? (db.gallery as unknown[]).filter((u): u is string => typeof u === "string") : undefined,
+  offers: db.offers || undefined,
 });
 
 export const useBusinesses = (town?: string) => {
@@ -184,6 +211,10 @@ export interface CreateBusinessInput {
   tags?: BusinessTag[];
   opening_hours?: OpeningHours;
   verified?: boolean;
+  logo_url?: string;
+  facebook_url?: string;
+  tiktok_url?: string;
+  google_place_id?: string;
 }
 
 export const useCreateBusiness = () => {
@@ -214,6 +245,10 @@ export const useCreateBusiness = () => {
             tags: business.tags || [],
             opening_hours: business.opening_hours || null,
             verified: business.verified || false,
+            logo_url: business.logo_url || null,
+            facebook_url: business.facebook_url || null,
+            tiktok_url: business.tiktok_url || null,
+            google_place_id: business.google_place_id || null,
           } as any
         )
         .select()
@@ -255,6 +290,10 @@ export const useUpdateBusiness = () => {
             tags: business.tags || [],
             opening_hours: business.opening_hours || null,
             verified: business.verified || false,
+            logo_url: business.logo_url || null,
+            facebook_url: business.facebook_url || null,
+            tiktok_url: business.tiktok_url || null,
+            google_place_id: business.google_place_id || null,
           } as any
         )
         .eq("id", id)

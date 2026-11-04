@@ -1,7 +1,8 @@
 import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { Plus, Pencil, Trash2, LogOut, Eye, Upload, RefreshCcw, ImageIcon, ImageOff, Filter, Star, BarChart3 } from "lucide-react";
+import { Plus, Pencil, Trash2, LogOut, Eye, Upload, RefreshCcw, ImageIcon, ImageOff, Filter, Star, BarChart3, MapPinned } from "lucide-react";
 import { BulkImport } from "@/components/admin/BulkImport";
+import { GoogleFetchButton, GoogleFetchAll } from "@/components/admin/GoogleFetch";
 import { ImageScraper } from "@/components/admin/ImageScraper";
 import { RatingImport } from "@/components/admin/RatingImport";
 import { ImageUpload } from "@/components/admin/ImageUpload";
@@ -141,6 +142,10 @@ const BusinessForm = ({
     tags: business?.tags || [],
     opening_hours: business?.openingHours || undefined,
     verified: business?.verified || false,
+    logo_url: business?.logoUrl || "",
+    facebook_url: business?.facebookUrl || "",
+    tiktok_url: business?.tiktokUrl || "",
+    google_place_id: business?.googlePlaceId || "",
   });
 
   const generateSlug = (name: string) => {
@@ -348,6 +353,25 @@ const BusinessForm = ({
         </div>
       </div>
 
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <Label htmlFor="google_place_id">Google Place ID</Label>
+          <Input id="google_place_id" value={formData.google_place_id} placeholder="ChIJ…" onChange={(e) => setFormData({ ...formData, google_place_id: e.target.value })} />
+        </div>
+        <div>
+          <Label htmlFor="logo_url">Logo URL</Label>
+          <Input id="logo_url" value={formData.logo_url} placeholder="https://…" onChange={(e) => setFormData({ ...formData, logo_url: e.target.value })} />
+        </div>
+        <div>
+          <Label htmlFor="facebook_url">Facebook URL</Label>
+          <Input id="facebook_url" value={formData.facebook_url} placeholder="https://facebook.com/…" onChange={(e) => setFormData({ ...formData, facebook_url: e.target.value })} />
+        </div>
+        <div>
+          <Label htmlFor="tiktok_url">TikTok URL</Label>
+          <Input id="tiktok_url" value={formData.tiktok_url} placeholder="https://tiktok.com/@…" onChange={(e) => setFormData({ ...formData, tiktok_url: e.target.value })} />
+        </div>
+      </div>
+
       <div className="flex flex-wrap items-center gap-6">
         <div className="flex items-center space-x-2">
           <Checkbox
@@ -423,6 +447,7 @@ const Admin = () => {
   const [bulkImportOpen, setBulkImportOpen] = useState(false);
   const [imageScraperOpen, setImageScraperOpen] = useState(false);
   const [ratingImportOpen, setRatingImportOpen] = useState(false);
+  const [googleAllOpen, setGoogleAllOpen] = useState(false);
   const [imageFilter, setImageFilter] = useState<"all" | "missing" | "has">("all");
   const [showAnalytics, setShowAnalytics] = useState(false);
 
@@ -606,6 +631,20 @@ const Admin = () => {
                 )}
               </DialogContent>
             </Dialog>
+            <Dialog open={googleAllOpen} onOpenChange={setGoogleAllOpen}>
+              <DialogTrigger asChild>
+                <Button variant="outline">
+                  <MapPinned className="w-4 h-4 mr-2" />
+                  Fetch all from Google
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-lg">
+                <DialogHeader>
+                  <DialogTitle>Fetch from Google</DialogTitle>
+                </DialogHeader>
+                {businesses && <GoogleFetchAll businesses={businesses} onComplete={() => refetchBusinesses()} />}
+              </DialogContent>
+            </Dialog>
             <Dialog open={ratingImportOpen} onOpenChange={setRatingImportOpen}>
               <DialogTrigger asChild>
                 <Button variant="outline">
@@ -722,6 +761,7 @@ const Admin = () => {
                           >
                             <Eye className="w-4 h-4" />
                           </Button>
+                          <GoogleFetchButton business={business} onDone={() => refetchBusinesses()} />
                           <Button
                             variant="ghost"
                             size="sm"

@@ -21,17 +21,30 @@ export type Database = {
           created_at: string
           description: string
           email: string | null
+          facebook_url: string | null
           featured: boolean
+          gallery: Json | null
+          google_last_synced_at: string | null
+          google_maps_url: string | null
+          google_photo_url: string | null
+          google_place_id: string | null
           google_rating: number | null
+          google_reviews: Json | null
           google_reviews_url: string | null
           id: string
           image: string
           instagram: string | null
+          latitude: number | null
+          logo_url: string | null
+          longitude: number | null
           name: string
+          offers: string | null
           opening_hours: Json | null
           phone: string | null
+          review_count: number | null
           slug: string
           tags: Database["public"]["Enums"]["business_tag"][] | null
+          tiktok_url: string | null
           town: string
           tripadvisor_rating: number | null
           tripadvisor_url: string | null
@@ -46,17 +59,30 @@ export type Database = {
           created_at?: string
           description: string
           email?: string | null
+          facebook_url?: string | null
           featured?: boolean
+          gallery?: Json | null
+          google_last_synced_at?: string | null
+          google_maps_url?: string | null
+          google_photo_url?: string | null
+          google_place_id?: string | null
           google_rating?: number | null
+          google_reviews?: Json | null
           google_reviews_url?: string | null
           id?: string
           image: string
           instagram?: string | null
+          latitude?: number | null
+          logo_url?: string | null
+          longitude?: number | null
           name: string
+          offers?: string | null
           opening_hours?: Json | null
           phone?: string | null
+          review_count?: number | null
           slug: string
           tags?: Database["public"]["Enums"]["business_tag"][] | null
+          tiktok_url?: string | null
           town?: string
           tripadvisor_rating?: number | null
           tripadvisor_url?: string | null
@@ -71,17 +97,30 @@ export type Database = {
           created_at?: string
           description?: string
           email?: string | null
+          facebook_url?: string | null
           featured?: boolean
+          gallery?: Json | null
+          google_last_synced_at?: string | null
+          google_maps_url?: string | null
+          google_photo_url?: string | null
+          google_place_id?: string | null
           google_rating?: number | null
+          google_reviews?: Json | null
           google_reviews_url?: string | null
           id?: string
           image?: string
           instagram?: string | null
+          latitude?: number | null
+          logo_url?: string | null
+          longitude?: number | null
           name?: string
+          offers?: string | null
           opening_hours?: Json | null
           phone?: string | null
+          review_count?: number | null
           slug?: string
           tags?: Database["public"]["Enums"]["business_tag"][] | null
+          tiktok_url?: string | null
           town?: string
           tripadvisor_rating?: number | null
           tripadvisor_url?: string | null
