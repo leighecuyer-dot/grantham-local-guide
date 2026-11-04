@@ -1,3 +1,4 @@
+import { makeCategoryIcons, CATEGORY_DESCRIPTIONS } from "@/config/categories";
 import { useState, useMemo } from "react";
 import { useParams, Link } from "react-router-dom";
 import { ChevronLeft, Filter, Star } from "lucide-react";
@@ -12,41 +13,9 @@ import { useBusinessesByCategory } from "@/hooks/useBusinesses";
 import { useTown } from "@/contexts/TownContext";
 import { Coffee, Utensils, Scissors, Sparkles, ShoppingBag, Wrench, Baby, Briefcase, Dumbbell, Trophy, Monitor, Hotel, Heart, Beer } from "lucide-react";
 
-const categoryIcons: Record<CategoryType, React.ReactNode> = {
-  "Café": <Coffee className="w-6 h-6" />,
-  "Restaurant": <Utensils className="w-6 h-6" />,
-  "Pubs & Bars": <Beer className="w-6 h-6" />,
-  "Barbers": <Scissors className="w-6 h-6" />,
-  "Hairdressers": <Scissors className="w-6 h-6" />,
-  "Beauty": <Sparkles className="w-6 h-6" />,
-  "Retail": <ShoppingBag className="w-6 h-6" />,
-  "Trades": <Wrench className="w-6 h-6" />,
-  "Kids Activities": <Baby className="w-6 h-6" />,
-  "Services": <Briefcase className="w-6 h-6" />,
-  "Gyms & Fitness": <Dumbbell className="w-6 h-6" />,
-  "Sport Clubs": <Trophy className="w-6 h-6" />,
-  "IT & Technology": <Monitor className="w-6 h-6" />,
-  "Hotels & Accommodation": <Hotel className="w-6 h-6" />,
-  "Health & Wellbeing": <Heart className="w-6 h-6" />,
-};
+const categoryIcons = makeCategoryIcons("w-6 h-6");
 
-const categoryDescriptions: Record<CategoryType, string> = {
-  "Café": "Discover the best coffee shops, tea rooms, and cosy cafés",
-  "Restaurant": "Find amazing local restaurants for every occasion",
-  "Pubs & Bars": "Great pubs, bars, and nightlife spots",
-  "Barbers": "Top-rated barber shops and men's grooming",
-  "Hairdressers": "Hair salons and stylists for all your hair care needs",
-  "Beauty": "Salons, spas, and beauty treatments near you",
-  "Retail": "Independent shops, boutiques, and local stores",
-  "Trades": "Trusted local tradespeople and contractors",
-  "Kids Activities": "Fun activities and venues for children",
-  "Services": "Professional services for home and business",
-  "Gyms & Fitness": "Gyms, fitness studios, and wellness centres",
-  "Sport Clubs": "Local sports clubs, teams, and athletic organisations",
-  "IT & Technology": "IT support, software development, and tech services",
-  "Hotels & Accommodation": "Hotels, B&Bs, guest houses, and holiday rentals",
-  "Health & Wellbeing": "Therapists, wellness centres, and holistic health services",
-};
+const categoryDescriptions = CATEGORY_DESCRIPTIONS;
 
 type RatingFilter = "all" | "4plus";
 
@@ -134,10 +103,10 @@ const Category = () => {
           </div>
           
           <h1 className="font-display text-3xl md:text-4xl lg:text-5xl font-bold text-foreground mb-4 opacity-0 animate-fade-in" style={{ animationDelay: "0.1s" }}>
-            Best {category} in {town.name}
+            {category} in {town.name}
           </h1>
           <p className="text-muted-foreground max-w-xl mx-auto mb-8 opacity-0 animate-fade-in" style={{ animationDelay: "0.2s" }}>
-            {categoryDescriptions[category]}. Browse {allBusinesses.length} local {allBusinesses.length === 1 ? 'business' : 'businesses'} below.
+            {categoryDescriptions[category]}.{allBusinesses.length > 0 && ` Browse ${allBusinesses.length} local ${allBusinesses.length === 1 ? "business" : "businesses"} below.`}
           </p>
 
           <div className="flex flex-col sm:flex-row gap-3 justify-center max-w-xl mx-auto opacity-0 animate-fade-in-up" style={{ animationDelay: "0.3s" }}>
@@ -178,6 +147,18 @@ const Category = () => {
       <section className="py-14 md:py-20">
         <div className="container">
           {filteredBusinesses.length === 0 ? (
+            !searchQuery && !showFeaturedOnly && ratingFilter === "all" && !isLoading ? (
+            <div className="mx-auto max-w-lg rounded-3xl border border-border/70 bg-card px-6 py-12 text-center">
+              <p className="eyebrow mb-3">Coming soon</p>
+              <h2 className="text-2xl md:text-3xl mb-3">{category} in {town.name}</h2>
+              <p className="text-muted-foreground mb-6">
+                We haven't listed any {category.toLowerCase()} here yet. Run one, or know a great one? List it here.
+              </p>
+              <Button asChild className="rounded-full h-11 px-6">
+                <Link to={`/${townSlug}/add-listing`}>List your business here</Link>
+              </Button>
+            </div>
+            ) : (
             <div className="text-center py-12">
               <p className="text-muted-foreground text-lg mb-6">
                 {searchQuery 
@@ -192,6 +173,7 @@ const Category = () => {
                 </Button>
               )}
             </div>
+            )
           ) : (
             <>
               <p className="text-sm text-muted-foreground mb-8 text-center">

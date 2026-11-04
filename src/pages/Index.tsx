@@ -1,3 +1,4 @@
+import { makeCategoryIcons, CATEGORY_DESCRIPTIONS } from "@/config/categories";
 import { Link } from "react-router-dom";
 import { ArrowRight, Coffee, Utensils, Scissors, Sparkles, ShoppingBag, Wrench, Baby, Briefcase, Dumbbell, Trophy, Monitor, Hotel, Heart, Beer } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -6,31 +7,15 @@ import BusinessCard, { BusinessGridSkeleton } from "@/components/BusinessCard";
 import SearchBar from "@/components/SearchBar";
 import AdBanner from "@/components/AdBanner";
 import SEOHead from "@/components/SEOHead";
+import NewsletterSignup from "@/components/NewsletterSignup";
 import { CATEGORIES, Category, getCategorySlug } from "@/types/business";
-import { useFeaturedBusinesses, useLatestBusinesses, useTrendingBusinesses, useBusinessCount } from "@/hooks/useBusinesses";
+import { useFeaturedBusinesses, useLatestBusinesses, useTrendingBusinesses, useBusinessCount, useCategoryCounts } from "@/hooks/useBusinesses";
 import { useTown } from "@/contexts/TownContext";
 import { DEFAULT_HERO_IMAGE } from "@/config/site";
 import type { Business } from "@/types/business";
 
-const categoryIcons: Record<Category, React.ReactNode> = {
-  "Café": <Coffee className="w-5 h-5" />,
-  "Restaurant": <Utensils className="w-5 h-5" />,
-  "Pubs & Bars": <Beer className="w-5 h-5" />,
-  "Barbers": <Scissors className="w-5 h-5" />,
-  "Hairdressers": <Scissors className="w-5 h-5" />,
-  "Beauty": <Sparkles className="w-5 h-5" />,
-  "Retail": <ShoppingBag className="w-5 h-5" />,
-  "Trades": <Wrench className="w-5 h-5" />,
-  "Kids Activities": <Baby className="w-5 h-5" />,
-  "Services": <Briefcase className="w-5 h-5" />,
-  "Gyms & Fitness": <Dumbbell className="w-5 h-5" />,
-  "Sport Clubs": <Trophy className="w-5 h-5" />,
-  "IT & Technology": <Monitor className="w-5 h-5" />,
-  "Hotels & Accommodation": <Hotel className="w-5 h-5" />,
-  "Health & Wellbeing": <Heart className="w-5 h-5" />,
-};
+const categoryIcons = makeCategoryIcons("w-5 h-5");
 
-const HERO_CHIPS: Category[] = ["Café", "Restaurant", "Pubs & Bars", "Hairdressers", "Beauty", "Trades"];
 
 const SectionHeader = ({ eyebrow, title, subtitle, link }: { eyebrow: string; title: string; subtitle?: string; link?: { to: string; label: string } }) => (
   <div className="mb-8 md:mb-12 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
@@ -65,6 +50,9 @@ const Index = () => {
   const { data: latest = [], isLoading: latestLoading } = useLatestBusinesses(townSlug, 6);
   const { data: trending = [], isLoading: trendingLoading } = useTrendingBusinesses(townSlug, 6);
   const { data: count } = useBusinessCount(townSlug);
+  const { data: catCounts } = useCategoryCounts(townSlug);
+  const liveCategories = CATEGORIES.filter((c) => (catCounts?.[c] ?? 0) > 0);
+  const heroChips = (liveCategories.length ? [...liveCategories].sort((a, b) => (catCounts![b] ?? 0) - (catCounts![a] ?? 0)) : []).slice(0, 6);
   const heroImage = town.heroImage ?? DEFAULT_HERO_IMAGE;
 
   return (
@@ -96,7 +84,7 @@ const Index = () => {
               <SearchBar placeholder="Search businesses or categories…" showButton />
             </div>
             <div className="mt-5 -mx-5 px-5 flex gap-2 overflow-x-auto scrollbar-none md:mx-0 md:px-0 md:flex-wrap">
-              {HERO_CHIPS.map((c) => (
+              {heroChips.map((c) => (
                 <Link
                   key={c}
                   to={`/${townSlug}/category/${getCategorySlug(c)}`}
@@ -136,7 +124,7 @@ const Index = () => {
         <div className="container">
           <SectionHeader eyebrow="Browse" title="Explore by category" subtitle={`Find exactly what you need in ${town.name}.`} />
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5 md:gap-4">
-            {CATEGORIES.map((category) => (
+            {liveCategories.map((category) => (
               <Link
                 key={category}
                 to={`/${townSlug}/category/${getCategorySlug(category)}`}
@@ -171,6 +159,18 @@ const Index = () => {
       <div className="container flex justify-center">
         <AdBanner />
       </div>
+
+      {/* Newsletter */}
+      <section className="pb-16 md:pb-20">
+        <div className="container">
+          <div className="mx-auto max-w-2xl rounded-3xl border border-border/70 bg-card px-6 py-10 text-center md:px-12 md:py-14">
+            <p className="eyebrow mb-3">The newsletter</p>
+            <h2 className="text-3xl md:text-4xl text-balance">The best of {town.name}, in your inbox</h2>
+            <p className="mt-3 mb-6 text-muted-foreground">New independents and local finds — no spam.</p>
+            <NewsletterSignup className="text-left" />
+          </div>
+        </div>
+      </section>
 
       {/* Subtle business band */}
       <section className="pb-16 md:pb-24">

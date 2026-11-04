@@ -103,7 +103,7 @@ const Categories = () => {
             </>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {CATEGORIES.map((category) => (
+              {CATEGORIES.filter((c) => (categoryCounts[c] ?? 0) > 0).map((category) => (
                 <CategoryCard
                   key={category}
                   category={category}

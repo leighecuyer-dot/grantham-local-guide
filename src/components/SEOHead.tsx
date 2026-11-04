@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { OG_IMAGE_URL, SITE_URL } from "@/config/site";
 
 interface SEOHeadProps {
   title: string;
@@ -13,10 +14,13 @@ const SEOHead = ({
   title,
   description,
   canonicalUrl,
-  ogImage = "https://lovable.dev/opengraph-image-p98pqg.png",
+  ogImage = OG_IMAGE_URL,
   ogType = "website",
   keywords,
 }: SEOHeadProps) => {
+  const pathname = typeof window !== "undefined" ? window.location.pathname : "/";
+  canonicalUrl = canonicalUrl ?? `${SITE_URL}${pathname.replace(/\/$/, "") || "/"}`;
+  if (ogImage && !/^https?:\/\//.test(ogImage)) ogImage = OG_IMAGE_URL;
   useEffect(() => {
     // Update document title
     document.title = title;

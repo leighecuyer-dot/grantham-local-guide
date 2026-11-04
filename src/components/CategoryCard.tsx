@@ -1,3 +1,4 @@
+import { makeCategoryIcons, CATEGORY_DESCRIPTIONS } from "@/config/categories";
 import { Link } from "react-router-dom";
 import { Category, getCategorySlug } from "@/types/business";
 import {
@@ -24,23 +25,7 @@ interface CategoryCardProps {
   count: number;
 }
 
-const categoryIcons: Record<Category, React.ReactNode> = {
-  "Café": <Coffee className="w-5 h-5" />,
-  "Restaurant": <Utensils className="w-5 h-5" />,
-  "Pubs & Bars": <Beer className="w-5 h-5" />,
-  "Barbers": <Scissors className="w-5 h-5" />,
-  "Hairdressers": <Scissors className="w-5 h-5" />,
-  "Beauty": <Sparkles className="w-5 h-5" />,
-  "Retail": <ShoppingBag className="w-5 h-5" />,
-  "Trades": <Wrench className="w-5 h-5" />,
-  "Kids Activities": <Baby className="w-5 h-5" />,
-  "Services": <Briefcase className="w-5 h-5" />,
-  "Gyms & Fitness": <Dumbbell className="w-5 h-5" />,
-  "Sport Clubs": <Trophy className="w-5 h-5" />,
-  "IT & Technology": <Monitor className="w-5 h-5" />,
-  "Hotels & Accommodation": <Hotel className="w-5 h-5" />,
-  "Health & Wellbeing": <Heart className="w-5 h-5" />,
-};
+const categoryIcons = makeCategoryIcons("w-5 h-5");
 
 const CategoryCard = ({ category, count }: CategoryCardProps) => {
   const { townSlug } = useTown();

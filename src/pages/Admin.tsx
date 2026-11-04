@@ -8,6 +8,7 @@ import { RatingImport } from "@/components/admin/RatingImport";
 import { ImageUpload } from "@/components/admin/ImageUpload";
 import OpeningHoursInput from "@/components/admin/OpeningHoursInput";
 import AdminAnalytics from "@/components/admin/AdminAnalytics";
+import AdminSubmissions, { usePendingSubmissionCount } from "@/components/admin/AdminSubmissions";
 import Layout from "@/components/Layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -450,6 +451,8 @@ const Admin = () => {
   const [googleAllOpen, setGoogleAllOpen] = useState(false);
   const [imageFilter, setImageFilter] = useState<"all" | "missing" | "has">("all");
   const [showAnalytics, setShowAnalytics] = useState(false);
+  const [showSubmissions, setShowSubmissions] = useState(false);
+  const { data: pendingCount = 0 } = usePendingSubmissionCount();
 
   const isPlaceholderImage = (image: string) => {
     return !image || image.includes("placeholder") || image.includes("unsplash.com");
@@ -569,6 +572,12 @@ const Admin = () => {
                 <span className="ml-2 text-amber-600">({missingImageCount} missing images)</span>
               )}
             </div>
+            <Button
+              variant={showSubmissions ? "default" : "outline"}
+              onClick={() => setShowSubmissions(!showSubmissions)}
+            >
+              Submissions{pendingCount > 0 ? ` (${pendingCount})` : ""}
+            </Button>
             <Button
               variant={showAnalytics ? "default" : "outline"}
               onClick={() => setShowAnalytics(!showAnalytics)}
@@ -696,6 +705,12 @@ const Admin = () => {
             </Button>
           </div>
         </div>
+
+        {showSubmissions && (
+          <div className="mb-8">
+            <AdminSubmissions />
+          </div>
+        )}
 
         {/* Analytics Dashboard */}
         {showAnalytics && businesses && (

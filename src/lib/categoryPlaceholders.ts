@@ -31,6 +31,13 @@ const categoryPlaceholders: Record<string, string> = {
   "Hotels & Accommodation": hotelsAccommodationPlaceholder,
   "Health & Wellbeing": healthWellbeingPlaceholder,
   "Pubs & Bars": pubsBarsPlaceholder,
+  "Pets": servicesPlaceholder,
+  "Weddings & Events": hotelsAccommodationPlaceholder,
+  "Garages": tradesPlaceholder,
+  "Cleaning": servicesPlaceholder,
+  "Professional Services": servicesPlaceholder,
+  "Dentists & Opticians": healthWellbeingPlaceholder,
+  "Takeaways": restaurantPlaceholder,
 };
 
 // Default fallback if category not found
