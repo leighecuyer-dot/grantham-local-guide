@@ -33,7 +33,7 @@ describe("pricing rules", () => {
     expect(cfg.TRIAL_DAYS).toBe(14);
   });
   it("monthly views/clicks email is hidden while ANALYTICS_ENABLED is false", () => {
-    expect(cfg.visibleFeatures("local").some((f) => /views/i.test(f.label))).toBe(cfg.ANALYTICS_ENABLED);
+    expect(cfg.visibleFeatures("local").some((f) => /views & clicks/i.test(f.label))).toBe(cfg.ANALYTICS_ENABLED);
   });
   it("no 'AI profile rewrite' anywhere", () => {
     const all = Object.values(cfg.PLANS).flatMap((p) => p.features.map((f) => f.label)).join(" ");
