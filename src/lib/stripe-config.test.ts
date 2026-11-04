@@ -1,8 +1,8 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "bun:test";
 import * as cfg from "./stripe-config";
 import * as server from "../../supabase/functions/_shared/stripe-catalog";
 import { rankBusinesses } from "./ranking";
-import type { Business } from "@/types/business";
+import type { Business } from "../types/business";
 
 describe("pricing rules", () => {
   it("Local is £9/month or £90/year", () => expect(cfg.PLANS.local.price).toEqual({ month: 9, year: 90 }));

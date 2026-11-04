@@ -1,5 +1,5 @@
-import type { Business } from "@/types/business";
-import { SPOTLIGHT_PER_CATEGORY, type PlanTier } from "@/lib/stripe-config";
+import type { Business } from "../types/business";
+import { SPOTLIGHT_PER_CATEGORY, type PlanTier } from "./stripe-config";
 
 const PLAN_RANK: Record<PlanTier, number> = { spotlight: 0, local: 1, free: 2 };
 
