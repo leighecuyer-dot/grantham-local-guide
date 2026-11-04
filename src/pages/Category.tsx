@@ -1,3 +1,4 @@
+import { makeCategoryIcons, CATEGORY_DESCRIPTIONS } from "@/config/categories";
 import { useState, useMemo } from "react";
 import { useParams, Link } from "react-router-dom";
 import { ChevronLeft, Filter, Star } from "lucide-react";
@@ -12,41 +13,9 @@ import { useBusinessesByCategory } from "@/hooks/useBusinesses";
 import { useTown } from "@/contexts/TownContext";
 import { Coffee, Utensils, Scissors, Sparkles, ShoppingBag, Wrench, Baby, Briefcase, Dumbbell, Trophy, Monitor, Hotel, Heart, Beer } from "lucide-react";
 
-const categoryIcons: Record<CategoryType, React.ReactNode> = {
-  "Café": <Coffee className="w-6 h-6" />,
-  "Restaurant": <Utensils className="w-6 h-6" />,
-  "Pubs & Bars": <Beer className="w-6 h-6" />,
-  "Barbers": <Scissors className="w-6 h-6" />,
-  "Hairdressers": <Scissors className="w-6 h-6" />,
-  "Beauty": <Sparkles className="w-6 h-6" />,
-  "Retail": <ShoppingBag className="w-6 h-6" />,
-  "Trades": <Wrench className="w-6 h-6" />,
-  "Kids Activities": <Baby className="w-6 h-6" />,
-  "Services": <Briefcase className="w-6 h-6" />,
-  "Gyms & Fitness": <Dumbbell className="w-6 h-6" />,
-  "Sport Clubs": <Trophy className="w-6 h-6" />,
-  "IT & Technology": <Monitor className="w-6 h-6" />,
-  "Hotels & Accommodation": <Hotel className="w-6 h-6" />,
-  "Health & Wellbeing": <Heart className="w-6 h-6" />,
-};
+const categoryIcons = makeCategoryIcons("w-6 h-6");
 
-const categoryDescriptions: Record<CategoryType, string> = {
-  "Café": "Discover the best coffee shops, tea rooms, and cosy cafés",
-  "Restaurant": "Find amazing local restaurants for every occasion",
-  "Pubs & Bars": "Great pubs, bars, and nightlife spots",
-  "Barbers": "Top-rated barber shops and men's grooming",
-  "Hairdressers": "Hair salons and stylists for all your hair care needs",
-  "Beauty": "Salons, spas, and beauty treatments near you",
-  "Retail": "Independent shops, boutiques, and local stores",
-  "Trades": "Trusted local tradespeople and contractors",
-  "Kids Activities": "Fun activities and venues for children",
-  "Services": "Professional services for home and business",
-  "Gyms & Fitness": "Gyms, fitness studios, and wellness centres",
-  "Sport Clubs": "Local sports clubs, teams, and athletic organisations",
-  "IT & Technology": "IT support, software development, and tech services",
-  "Hotels & Accommodation": "Hotels, B&Bs, guest houses, and holiday rentals",
-  "Health & Wellbeing": "Therapists, wellness centres, and holistic health services",
-};
+const categoryDescriptions = CATEGORY_DESCRIPTIONS;
 
 type RatingFilter = "all" | "4plus";
 

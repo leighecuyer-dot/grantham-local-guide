@@ -1,3 +1,4 @@
+import { makeCategoryIcons, CATEGORY_DESCRIPTIONS } from "@/config/categories";
 import { Link } from "react-router-dom";
 import { ArrowRight, Coffee, Utensils, Scissors, Sparkles, ShoppingBag, Wrench, Baby, Briefcase, Dumbbell, Trophy, Monitor, Hotel, Heart, Beer } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -12,23 +13,7 @@ import { useTown } from "@/contexts/TownContext";
 import { DEFAULT_HERO_IMAGE } from "@/config/site";
 import type { Business } from "@/types/business";
 
-const categoryIcons: Record<Category, React.ReactNode> = {
-  "Café": <Coffee className="w-5 h-5" />,
-  "Restaurant": <Utensils className="w-5 h-5" />,
-  "Pubs & Bars": <Beer className="w-5 h-5" />,
-  "Barbers": <Scissors className="w-5 h-5" />,
-  "Hairdressers": <Scissors className="w-5 h-5" />,
-  "Beauty": <Sparkles className="w-5 h-5" />,
-  "Retail": <ShoppingBag className="w-5 h-5" />,
-  "Trades": <Wrench className="w-5 h-5" />,
-  "Kids Activities": <Baby className="w-5 h-5" />,
-  "Services": <Briefcase className="w-5 h-5" />,
-  "Gyms & Fitness": <Dumbbell className="w-5 h-5" />,
-  "Sport Clubs": <Trophy className="w-5 h-5" />,
-  "IT & Technology": <Monitor className="w-5 h-5" />,
-  "Hotels & Accommodation": <Hotel className="w-5 h-5" />,
-  "Health & Wellbeing": <Heart className="w-5 h-5" />,
-};
+const categoryIcons = makeCategoryIcons("w-5 h-5");
 
 const HERO_CHIPS: Category[] = ["Café", "Restaurant", "Pubs & Bars", "Hairdressers", "Beauty", "Trades"];
 

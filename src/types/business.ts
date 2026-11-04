@@ -13,7 +13,14 @@ export type Category =
   | "Sport Clubs"
   | "IT & Technology"
   | "Hotels & Accommodation"
-  | "Health & Wellbeing";
+  | "Health & Wellbeing"
+  | "Pets"
+  | "Weddings & Events"
+  | "Garages"
+  | "Cleaning"
+  | "Professional Services"
+  | "Dentists & Opticians"
+  | "Takeaways";
 
 export type BusinessTag = "Independent" | "Family-run" | "Local favourite" | "Hidden gem" | "Award-winning" | "Eco-friendly";
 
@@ -98,6 +105,13 @@ export const CATEGORIES: Category[] = [
   "IT & Technology",
   "Hotels & Accommodation",
   "Health & Wellbeing",
+  "Pets",
+  "Weddings & Events",
+  "Garages",
+  "Cleaning",
+  "Professional Services",
+  "Dentists & Opticians",
+  "Takeaways",
 ];
 
 export const getCategorySlug = (category: Category): string => {
@@ -110,6 +124,13 @@ export const getCategoryFromSlug = (slug: string): Category | undefined => {
 
 export const getCategoryIcon = (category: Category): string => {
   const icons: Record<Category, string> = {
+    "Pets": "🐾",
+    "Weddings & Events": "💍",
+    "Garages": "🚗",
+    "Cleaning": "🧽",
+    "Professional Services": "⚖️",
+    "Dentists & Opticians": "🦷",
+    "Takeaways": "🍕",
     "Café": "☕",
     "Restaurant": "🍽️",
     "Pubs & Bars": "🍺",
