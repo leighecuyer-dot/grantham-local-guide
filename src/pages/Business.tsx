@@ -87,7 +87,7 @@ const InfoRow = ({ icon: Icon, label, children, href, external }: { icon: React.
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-xs text-muted-foreground">{label}</span>
-        <span className="block break-words font-medium text-foreground">{children}</span>
+        <span className="block break-words [overflow-wrap:anywhere] font-medium text-foreground">{children}</span>
       </span>
     </>
   );
@@ -198,7 +198,7 @@ const Business = () => {
         <div className={cn("grid gap-10 lg:grid-cols-3 pb-12", business.logoUrl ? "pt-16" : "pt-8")}>
           <div className="lg:col-span-2 min-w-0">
             {/* Title */}
-            <div className="flex items-center gap-2 mb-2">
+            <div className="flex flex-wrap items-center gap-2 mb-2">
               <span className="eyebrow">{business.category}</span>
               {business.verified && <VerifiedBadge />}
               {plan !== "free" && (
@@ -207,8 +207,8 @@ const Business = () => {
                 </span>
               )}
             </div>
-            <div className="flex items-start justify-between gap-4">
-              <h1 className="text-4xl md:text-5xl">{business.name}</h1>
+            <div className="flex min-w-0 items-start justify-between gap-4">
+              <h1 lang="en-GB" className="min-w-0 text-[clamp(1.75rem,7vw,3rem)] leading-[1.1] md:leading-tight break-words [overflow-wrap:anywhere] hyphens-auto text-balance">{business.name}</h1>
               <FavoriteButton businessId={business.id} size="md" className="hidden lg:flex shrink-0" />
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
@@ -225,8 +225,8 @@ const Business = () => {
                   {status === "open" ? "Open now" : "Closed now"}
                 </span>
               )}
-              <span className="inline-flex items-center gap-1 text-muted-foreground">
-                <MapPin className="h-4 w-4" /> {business.address}
+              <span className="inline-flex min-w-0 items-start gap-1 text-muted-foreground break-words [overflow-wrap:anywhere]">
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0" /> <span className="min-w-0">{business.address}</span>
               </span>
             </div>
 
@@ -344,7 +344,7 @@ const Business = () => {
           </div>
 
           {/* Sidebar */}
-          <aside className="space-y-5 lg:sticky lg:top-24 self-start">
+          <aside className="min-w-0 space-y-5 lg:sticky lg:top-24 self-start">
             <div className="rounded-2xl border border-border/70 bg-card p-5 md:p-6 shadow-sm">
               <h2 className="text-xl mb-3">Details</h2>
               <div className="space-y-1">
@@ -355,7 +355,7 @@ const Business = () => {
                     {business.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}
                   </InfoRow>
                 )}
-                {business.email && <InfoRow icon={Mail} label="Email" href={`mailto:${business.email}`}>{business.email}</InfoRow>}
+                {business.email && <InfoRow icon={Mail} label="Email" href={`mailto:${business.email}`}><span className="break-all">{business.email}</span></InfoRow>}
               </div>
 
               {hasHours && (
@@ -412,7 +412,7 @@ const Business = () => {
         {related.length > 0 && (
           <section className="border-t border-border py-12 md:py-16">
             <p className="eyebrow mb-2">More like this</p>
-            <h2 className="text-3xl mb-8">Other {business.category.toLowerCase()} in {town.name}</h2>
+            <h2 className="text-3xl mb-8 break-words [overflow-wrap:anywhere]">Other {business.category.toLowerCase()} in {town.name}</h2>
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 md:gap-7">
               {related.map((b) => <BusinessCard key={b.id} business={b} />)}
             </div>
@@ -421,26 +421,28 @@ const Business = () => {
       </div>
 
       {/* Mobile sticky action row (sits above the bottom bar) */}
-      <div className="lg:hidden fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t border-border bg-background/95 backdrop-blur-md">
-        <div className="container flex items-center gap-2 py-2.5">
+      <div className="lg:hidden fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t border-border bg-background/95 backdrop-blur-md pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
+        <div className="mx-auto flex w-full max-w-screen-sm items-center gap-1.5 px-3 py-2 min-[380px]:gap-2 min-[380px]:px-4">
           {actions.map((a) => (
             <a
               key={a.label}
               href={a.href}
+              aria-label={a.label}
               target={a.external ? "_blank" : undefined}
               rel={a.external ? "noopener noreferrer" : undefined}
               className={cn(
-                "flex h-11 flex-1 items-center justify-center gap-1.5 rounded-full text-sm font-semibold transition-transform active:scale-95",
+                "flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-2 text-sm font-semibold transition-transform active:scale-95",
                 a.label === "Call" ? "bg-primary text-primary-foreground" : "border border-border bg-card text-foreground"
               )}
             >
-              <a.icon className="h-4 w-4" /> {a.label}
+              <a.icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="sr-only min-[380px]:not-sr-only truncate">{a.label}</span>
             </a>
           ))}
-          <FavoriteButton businessId={business.id} size="md" className="h-11 w-11 shrink-0" />
+          <FavoriteButton businessId={business.id} size="md" className="h-11 w-11 min-w-[2.75rem] shrink-0" />
         </div>
       </div>
-      <div className="lg:hidden h-16" aria-hidden="true" />
+      <div className="lg:hidden h-[4.25rem]" aria-hidden="true" />
     </Layout>
   );
 };
