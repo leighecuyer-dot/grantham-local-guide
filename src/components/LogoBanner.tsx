@@ -15,7 +15,7 @@ const LogoBanner = ({ showTagline = false }: LogoBannerProps) => {
       <img src={image} alt="" className="absolute inset-0 h-full w-full object-cover" loading="eager" />
       <div className="absolute inset-0 bg-hero-overlay" />
       <div className="container relative z-10 flex h-full items-end pb-4">
-        <p className="eyebrow text-primary-foreground/90">Discover Local · {town.name}</p>
+        <p className="eyebrow text-foreground/90">Discover Local · {town.name}</p>
       </div>
     </section>
   );

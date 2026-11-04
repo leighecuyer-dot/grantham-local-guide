@@ -76,11 +76,11 @@ const Index = () => {
         <div className="absolute inset-0 -z-10 bg-hero-overlay" />
         <div className="container pt-20 pb-14 md:pt-32 md:pb-24">
           <div className="max-w-3xl">
-            <p className="eyebrow mb-4 text-primary-foreground/85">{town.name}'s independent business guide</p>
-            <h1 className="text-[2.6rem] leading-[1.05] sm:text-5xl md:text-7xl font-semibold text-primary-foreground text-balance">
+            <p className="eyebrow mb-4 text-foreground/85">{town.name}'s independent business guide</p>
+            <h1 className="text-[2.6rem] leading-[1.05] sm:text-5xl md:text-7xl font-semibold text-foreground text-balance">
               Discover the best of {town.name}
             </h1>
-            <p className="mt-4 md:mt-6 max-w-xl text-base md:text-xl text-primary-foreground/90">
+            <p className="mt-4 md:mt-6 max-w-xl text-base md:text-xl text-foreground/90">
               Spend local. Discover better — a curated guide to the places locals love.
             </p>
             <div className="mt-7 md:mt-10 max-w-2xl">
@@ -91,15 +91,15 @@ const Index = () => {
                 <Link
                   key={c}
                   to={`/${townSlug}/category/${getCategorySlug(c)}`}
-                  className="shrink-0 rounded-full border border-primary-foreground/30 bg-primary-foreground/10 px-4 py-2 text-sm font-medium text-primary-foreground backdrop-blur-sm hover:bg-primary-foreground/20 transition-colors"
+                  className="shrink-0 rounded-full border border-foreground/30 bg-foreground/10 px-4 py-2 text-sm font-medium text-foreground backdrop-blur-sm hover:bg-foreground/20 transition-colors"
                 >
                   {c}
                 </Link>
               ))}
             </div>
             {count ? (
-              <p className="mt-8 text-sm text-primary-foreground/80">
-                <span className="font-display text-2xl font-semibold text-primary-foreground mr-2">{count}</span>
+              <p className="mt-8 text-sm text-foreground/80">
+                <span className="font-display text-2xl font-semibold text-foreground mr-2">{count}</span>
                 local businesses listed
               </p>
             ) : null}
