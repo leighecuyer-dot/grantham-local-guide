@@ -103,10 +103,10 @@ const Category = () => {
           </div>
           
           <h1 className="font-display text-3xl md:text-4xl lg:text-5xl font-bold text-foreground mb-4 opacity-0 animate-fade-in" style={{ animationDelay: "0.1s" }}>
-            Best {category} in {town.name}
+            {category} in {town.name}
           </h1>
           <p className="text-muted-foreground max-w-xl mx-auto mb-8 opacity-0 animate-fade-in" style={{ animationDelay: "0.2s" }}>
-            {categoryDescriptions[category]}. Browse {allBusinesses.length} local {allBusinesses.length === 1 ? 'business' : 'businesses'} below.
+            {categoryDescriptions[category]}.{allBusinesses.length > 0 && ` Browse ${allBusinesses.length} local ${allBusinesses.length === 1 ? "business" : "businesses"} below.`}
           </p>
 
           <div className="flex flex-col sm:flex-row gap-3 justify-center max-w-xl mx-auto opacity-0 animate-fade-in-up" style={{ animationDelay: "0.3s" }}>
