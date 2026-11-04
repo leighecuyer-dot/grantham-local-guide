@@ -189,27 +189,7 @@ const Advertise = () => {
   return (
     <Layout>
       {/* Logo Banner with Background */}
-      <section className="relative w-full py-16 md:py-20 lg:py-24 border-b border-primary/20 overflow-hidden">
-        {/* Background Image */}
-        <div 
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-          style={{ backgroundImage: `url(${granthamSkyline})` }}
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-background/80 via-background/70 to-background/90" />
-        <div className="absolute inset-0 bg-primary/10" />
-        
-        {/* Logo Content */}
-        <div className="relative z-10 w-full flex flex-col items-center px-4">
-          <div className="relative">
-            <div className="absolute inset-0 bg-primary/30 blur-3xl rounded-full scale-110 animate-pulse" />
-            <img 
-              src={discoverLocalLogo} 
-              alt="Discover Local" 
-              className="relative h-48 md:h-64 lg:h-80 xl:h-96 max-w-full object-contain drop-shadow-2xl opacity-0 animate-fade-in"
-            />
-          </div>
-        </div>
-      </section>
+      <LogoBanner />
 
       {/* Hero Section */}
       <section className="relative py-20 bg-gradient-to-b from-primary/10 to-background overflow-hidden">
@@ -418,7 +398,7 @@ const Advertise = () => {
                     Why Advertise With Us?
                   </h2>
                   <p className="text-muted-foreground">
-                    Get your business in front of local customers actively searching for services like yours
+                    A simple way to be found by people in {town.name} who want to spend locally
                   </p>
                 </div>
                 <div className="grid md:grid-cols-3 gap-8 max-w-4xl mx-auto">

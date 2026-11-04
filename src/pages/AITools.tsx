@@ -135,17 +135,17 @@ const AITools = () => {
               Why AI for Your Business?
             </h2>
             <p className="text-muted-foreground">
-              Local businesses using AI tools see significant improvements in efficiency and customer satisfaction
+              Practical tools that can take repetitive admin off your plate
             </p>
           </div>
           <div className="grid md:grid-cols-3 gap-8 max-w-4xl mx-auto">
             <div className="text-center p-6 bg-background rounded-xl border border-border">
-              <div className="text-3xl font-bold text-primary mb-2">10+ hrs</div>
-              <p className="text-muted-foreground">Saved per week on average</p>
+              <div className="text-3xl font-bold text-primary mb-2">Less admin</div>
+              <p className="text-muted-foreground">Automate routine replies and bookings</p>
             </div>
             <div className="text-center p-6 bg-background rounded-xl border border-border">
-              <div className="text-3xl font-bold text-primary mb-2">40%</div>
-              <p className="text-muted-foreground">Increase in response rates</p>
+              <div className="text-3xl font-bold text-primary mb-2">Faster replies</div>
+              <p className="text-muted-foreground">Answer common questions quickly</p>
             </div>
             <div className="text-center p-6 bg-background rounded-xl border border-border">
               <div className="text-3xl font-bold text-primary mb-2">24/7</div>

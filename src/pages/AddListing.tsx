@@ -122,7 +122,7 @@ const AddListing = () => {
                   <FormItem>
                     <FormLabel>Business Name *</FormLabel>
                     <FormControl>
-                      <Input placeholder="e.g. The Green Bean Café" {...field} />
+                      <Input placeholder="e.g. Your business name" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
