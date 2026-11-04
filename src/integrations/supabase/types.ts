@@ -14,6 +14,41 @@ export type Database = {
   }
   public: {
     Tables: {
+      business_billing: {
+        Row: {
+          billing_email: string | null
+          business_id: string
+          last_checkout_session_id: string | null
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          billing_email?: string | null
+          business_id: string
+          last_checkout_session_id?: string | null
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          billing_email?: string | null
+          business_id?: string
+          last_checkout_session_id?: string | null
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "business_billing_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: true
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       businesses: {
         Row: {
           address: string
@@ -35,6 +70,7 @@ export type Database = {
           id: string
           image: string
           instagram: string | null
+          is_founding_member: boolean
           latitude: number | null
           logo_url: string | null
           longitude: number | null
@@ -45,6 +81,11 @@ export type Database = {
           owner_name: string | null
           owner_phone: string | null
           phone: string | null
+          plan: string
+          plan_current_period_end: string | null
+          plan_interval: string | null
+          plan_override: boolean
+          plan_status: string | null
           review_count: number | null
           slug: string
           tags: Database["public"]["Enums"]["business_tag"][] | null
@@ -77,6 +118,7 @@ export type Database = {
           id?: string
           image: string
           instagram?: string | null
+          is_founding_member?: boolean
           latitude?: number | null
           logo_url?: string | null
           longitude?: number | null
@@ -87,6 +129,11 @@ export type Database = {
           owner_name?: string | null
           owner_phone?: string | null
           phone?: string | null
+          plan?: string
+          plan_current_period_end?: string | null
+          plan_interval?: string | null
+          plan_override?: boolean
+          plan_status?: string | null
           review_count?: number | null
           slug: string
           tags?: Database["public"]["Enums"]["business_tag"][] | null
@@ -119,6 +166,7 @@ export type Database = {
           id?: string
           image?: string
           instagram?: string | null
+          is_founding_member?: boolean
           latitude?: number | null
           logo_url?: string | null
           longitude?: number | null
@@ -129,6 +177,11 @@ export type Database = {
           owner_name?: string | null
           owner_phone?: string | null
           phone?: string | null
+          plan?: string
+          plan_current_period_end?: string | null
+          plan_interval?: string | null
+          plan_override?: boolean
+          plan_status?: string | null
           review_count?: number | null
           slug?: string
           tags?: Database["public"]["Enums"]["business_tag"][] | null
@@ -162,6 +215,8 @@ export type Database = {
           instagram: string | null
           phone: string | null
           proof: string | null
+          requested_interval: string | null
+          requested_tier: string | null
           reviewed_at: string | null
           status: string
           submission_type: string
@@ -186,6 +241,8 @@ export type Database = {
           instagram?: string | null
           phone?: string | null
           proof?: string | null
+          requested_interval?: string | null
+          requested_tier?: string | null
           reviewed_at?: string | null
           status?: string
           submission_type?: string
@@ -210,6 +267,8 @@ export type Database = {
           instagram?: string | null
           phone?: string | null
           proof?: string | null
+          requested_interval?: string | null
+          requested_tier?: string | null
           reviewed_at?: string | null
           status?: string
           submission_type?: string
@@ -270,6 +329,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      founding_member_count: { Args: never; Returns: number }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
