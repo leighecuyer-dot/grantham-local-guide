@@ -29,6 +29,13 @@
       "when": 1793752802262,
       "tag": "0003_move_owner_contacts_private",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1793752866577,
+      "tag": "0004_restrict_business_images_listing",
+      "breakpoints": true
     }
   ]
 }
