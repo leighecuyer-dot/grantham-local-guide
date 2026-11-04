@@ -50,7 +50,9 @@ const AdminSubmissions = () => {
   const approve = async (s: Submission) => {
     setBusy(s.id);
     try {
-      if (s.submission_type === "new") {
+      if (s.submission_type === "enquiry") {
+        // Plan interest / paid order: nothing to create — approving marks it handled.
+      } else if (s.submission_type === "new") {
         const category = (CATEGORIES as string[]).includes(s.category ?? "") ? (s.category as Category) : "Services";
         let slug = slugify(s.business_name);
         const { data: clash } = await supabase.from("businesses").select("id").eq("slug", slug).maybeSingle();
@@ -89,7 +91,7 @@ const AdminSubmissions = () => {
       }
       const { error } = await mark(s, "approved");
       if (error) throw error;
-      toast.success(s.submission_type === "new" ? "Listing created" : "Claim approved — business marked verified");
+      toast.success(s.submission_type === "enquiry" ? "Enquiry marked as handled" : s.submission_type === "new" ? "Listing created" : "Claim approved — business marked verified");
       refresh();
     } catch (e) {
       toast.error((e as Error).message);
@@ -125,7 +127,7 @@ const AdminSubmissions = () => {
           {data.map((s) => (
             <li key={s.id} className="rounded-xl border border-border p-4">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge variant={s.submission_type === "claim" ? "secondary" : "default"}>{s.submission_type === "claim" ? "Claim" : "New listing"}</Badge>
+                <Badge variant={s.submission_type === "new" ? "default" : "secondary"}>{s.submission_type === "claim" ? "Claim" : s.submission_type === "enquiry" ? "Plan enquiry / order" : "New listing"}</Badge>
                 <span className="font-display text-lg font-semibold">{s.business_name}</span>
                 {s.category && <span className="text-sm text-muted-foreground">· {s.category}</span>}
                 <Badge variant="outline" className="ml-auto capitalize">{s.status}</Badge>
@@ -141,6 +143,7 @@ const AdminSubmissions = () => {
                   ["Business email", s.email],
                   ["Facebook", s.facebook],
                   ["Instagram", s.instagram],
+                  ["Requested", s.requested_tier ? `${s.requested_tier}${s.requested_interval ? ` · ${s.requested_interval}` : ""}` : null],
                   ["Submitted", new Date(s.created_at).toLocaleString("en-GB")],
                 ].filter(([, v]) => v).map(([k, v]) => (
                   <div key={k} className="flex gap-2"><dt className="text-muted-foreground">{k}:</dt><dd className="break-all">{v}</dd></div>
@@ -153,7 +156,7 @@ const AdminSubmissions = () => {
                 <div className="mt-4 space-y-3">
                   <Textarea placeholder="Admin notes (optional)" rows={2} value={notes[s.id] ?? ""} onChange={(e) => setNotes({ ...notes, [s.id]: e.target.value })} />
                   <div className="flex gap-2">
-                    <Button size="sm" disabled={busy === s.id} onClick={() => approve(s)}><Check className="mr-1 h-4 w-4" /> Approve</Button>
+                    <Button size="sm" disabled={busy === s.id} onClick={() => approve(s)}><Check className="mr-1 h-4 w-4" /> {s.submission_type === "enquiry" ? "Mark handled" : "Approve"}</Button>
                     <Button size="sm" variant="outline" disabled={busy === s.id} onClick={() => reject(s)}><X className="mr-1 h-4 w-4" /> Reject</Button>
                   </div>
                 </div>
