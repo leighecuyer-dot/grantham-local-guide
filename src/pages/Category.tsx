@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { getCategoryFromSlug, type Category as CategoryType } from "@/types/business";
 import { useBusinessesByCategory } from "@/hooks/useBusinesses";
 import { useTown } from "@/contexts/TownContext";
+import { rankBusinesses, effectivePlan } from "@/lib/ranking";
 import { Coffee, Utensils, Scissors, Sparkles, ShoppingBag, Wrench, Baby, Briefcase, Dumbbell, Trophy, Monitor, Hotel, Heart, Beer } from "lucide-react";
 
 const categoryIcons = makeCategoryIcons("w-6 h-6");
@@ -48,12 +49,10 @@ const Category = () => {
   }
 
   const filteredBusinesses = useMemo(() => {
-    let result = [...allBusinesses].sort((a, b) => 
-      (b.featured ? 1 : 0) - (a.featured ? 1 : 0)
-    );
-    
+    let result = rankBusinesses(allBusinesses);
+
     if (showFeaturedOnly) {
-      result = result.filter(b => b.featured);
+      result = result.filter(b => effectivePlan(b) !== "free");
     }
 
     if (ratingFilter === "4plus") {
@@ -74,7 +73,7 @@ const Category = () => {
     );
   }, [allBusinesses, searchQuery, showFeaturedOnly, ratingFilter]);
 
-  const featuredCount = allBusinesses.filter((b) => b.featured).length;
+  const featuredCount = allBusinesses.filter((b) => effectivePlan(b) !== "free").length;
   const highRatedCount = allBusinesses.filter(b => 
     (b.googleRating && b.googleRating >= 4) || (b.tripadvisorRating && b.tripadvisorRating >= 4)
   ).length;
