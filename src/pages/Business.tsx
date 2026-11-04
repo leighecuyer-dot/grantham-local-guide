@@ -191,7 +191,7 @@ const Business = () => {
           <img
             src={business.logoUrl}
             alt={`${business.name} logo`}
-            className="absolute -top-12 left-5 md:left-8 h-24 w-24 rounded-2xl border-4 border-background bg-card object-contain shadow-lg"
+            className="absolute -top-12 left-5 md:left-8 h-24 w-24 rounded-2xl border-4 border-card bg-foreground object-contain shadow-lg"
           />
         )}
 
@@ -421,7 +421,7 @@ const Business = () => {
       </div>
 
       {/* Mobile sticky action row (sits above the bottom bar) */}
-      <div className="lg:hidden fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t border-border bg-background/95 backdrop-blur-md pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
+      <div className="lg:hidden fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t border-border bg-card/95 backdrop-blur-md pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
         <div className="mx-auto flex w-full max-w-screen-sm items-center gap-1.5 px-3 py-2 min-[380px]:gap-2 min-[380px]:px-4">
           {actions.map((a) => (
             <a

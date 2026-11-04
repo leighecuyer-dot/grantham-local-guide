@@ -69,7 +69,7 @@ const Header = () => {
       : location.pathname.startsWith(href);
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-border/70 bg-background/85 backdrop-blur-md supports-[backdrop-filter]:bg-background/75">
+    <header className="sticky top-0 z-50 w-full border-b border-border/70 bg-card/90 backdrop-blur-md supports-[backdrop-filter]:bg-card/80">
       <div className="container flex h-14 md:h-16 items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <Link to={`/${townSlug}`} className="flex items-center gap-2.5 rounded-full" aria-label="Discover Local home">
@@ -116,7 +116,7 @@ const Header = () => {
               <Menu className="h-5 w-5" />
             </Button>
           </SheetTrigger>
-          <SheetContent side="right" className="w-[86vw] max-w-sm bg-background p-0 flex flex-col">
+          <SheetContent side="right" className="w-[86vw] max-w-sm bg-card p-0 flex flex-col">
             <SheetHeader className="px-6 pt-6 pb-4 border-b border-border text-left">
               <SheetTitle className="flex items-center gap-2.5 font-display text-xl">
                 <LogoMark /> Discover Local

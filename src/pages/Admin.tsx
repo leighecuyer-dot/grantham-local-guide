@@ -751,7 +751,7 @@ const Admin = () => {
                               className="w-10 h-10 rounded-lg object-cover"
                             />
                             {isPlaceholderImage(business.image) && (
-                              <div className="absolute -top-1 -right-1 bg-amber-500 text-white rounded-full p-0.5" title="Missing image">
+                              <div className="absolute -top-1 -right-1 bg-gold text-gold-foreground rounded-full p-0.5" title="Missing image">
                                 <ImageOff className="w-3 h-3" />
                               </div>
                             )}

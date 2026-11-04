@@ -17,7 +17,7 @@ const MobileBottomBar = () => {
   return (
     <nav
       aria-label="Quick navigation"
-      className="lg:hidden fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 backdrop-blur-md pb-safe"
+      className="lg:hidden fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 backdrop-blur-md pb-safe"
     >
       <div className="grid grid-cols-5 items-center h-16 px-1">
         {items.map(({ href, label, icon: Icon, active }) => (
