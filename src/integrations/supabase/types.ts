@@ -18,6 +18,7 @@ export type Database = {
         Row: {
           address: string
           category: Database["public"]["Enums"]["business_category"]
+          claimed_at: string | null
           created_at: string
           description: string
           email: string | null
@@ -40,6 +41,9 @@ export type Database = {
           name: string
           offers: string | null
           opening_hours: Json | null
+          owner_email: string | null
+          owner_name: string | null
+          owner_phone: string | null
           phone: string | null
           review_count: number | null
           slug: string
@@ -56,6 +60,7 @@ export type Database = {
         Insert: {
           address: string
           category: Database["public"]["Enums"]["business_category"]
+          claimed_at?: string | null
           created_at?: string
           description: string
           email?: string | null
@@ -78,6 +83,9 @@ export type Database = {
           name: string
           offers?: string | null
           opening_hours?: Json | null
+          owner_email?: string | null
+          owner_name?: string | null
+          owner_phone?: string | null
           phone?: string | null
           review_count?: number | null
           slug: string
@@ -94,6 +102,7 @@ export type Database = {
         Update: {
           address?: string
           category?: Database["public"]["Enums"]["business_category"]
+          claimed_at?: string | null
           created_at?: string
           description?: string
           email?: string | null
@@ -116,6 +125,9 @@ export type Database = {
           name?: string
           offers?: string | null
           opening_hours?: Json | null
+          owner_email?: string | null
+          owner_name?: string | null
+          owner_phone?: string | null
           phone?: string | null
           review_count?: number | null
           slug?: string
@@ -130,6 +142,89 @@ export type Database = {
           website?: string | null
         }
         Relationships: []
+      }
+      listing_submissions: {
+        Row: {
+          address: string | null
+          admin_notes: string | null
+          business_id: string | null
+          business_name: string
+          category: string | null
+          contact_email: string
+          contact_name: string
+          contact_phone: string | null
+          contact_role: string | null
+          created_at: string
+          description: string | null
+          email: string | null
+          facebook: string | null
+          id: string
+          instagram: string | null
+          phone: string | null
+          proof: string | null
+          reviewed_at: string | null
+          status: string
+          submission_type: string
+          town: string
+          website: string | null
+        }
+        Insert: {
+          address?: string | null
+          admin_notes?: string | null
+          business_id?: string | null
+          business_name: string
+          category?: string | null
+          contact_email: string
+          contact_name: string
+          contact_phone?: string | null
+          contact_role?: string | null
+          created_at?: string
+          description?: string | null
+          email?: string | null
+          facebook?: string | null
+          id?: string
+          instagram?: string | null
+          phone?: string | null
+          proof?: string | null
+          reviewed_at?: string | null
+          status?: string
+          submission_type?: string
+          town?: string
+          website?: string | null
+        }
+        Update: {
+          address?: string | null
+          admin_notes?: string | null
+          business_id?: string | null
+          business_name?: string
+          category?: string | null
+          contact_email?: string
+          contact_name?: string
+          contact_phone?: string | null
+          contact_role?: string | null
+          created_at?: string
+          description?: string | null
+          email?: string | null
+          facebook?: string | null
+          id?: string
+          instagram?: string | null
+          phone?: string | null
+          proof?: string | null
+          reviewed_at?: string | null
+          status?: string
+          submission_type?: string
+          town?: string
+          website?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listing_submissions_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       newsletter_subscribers: {
         Row: {
@@ -201,6 +296,13 @@ export type Database = {
         | "Hotels & Accommodation"
         | "Health & Wellbeing"
         | "Pubs & Bars"
+        | "Pets"
+        | "Weddings & Events"
+        | "Garages"
+        | "Cleaning"
+        | "Professional Services"
+        | "Dentists & Opticians"
+        | "Takeaways"
       business_tag:
         | "Independent"
         | "Family-run"
@@ -352,6 +454,13 @@ export const Constants = {
         "Hotels & Accommodation",
         "Health & Wellbeing",
         "Pubs & Bars",
+        "Pets",
+        "Weddings & Events",
+        "Garages",
+        "Cleaning",
+        "Professional Services",
+        "Dentists & Opticians",
+        "Takeaways",
       ],
       business_tag: [
         "Independent",
